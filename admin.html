@@ -85,6 +85,14 @@
       </section>
     </div>
 
+    <div class="section-title"><h2>Pending Signups <span class="tag PENDING" id="pending-count">0</span></h2></div>
+    <section class="card">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Username</th><th>Email</th><th>Plan</th><th>Status</th><th>Requested</th><th></th></tr></thead>
+        <tbody id="pending-body"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody>
+      </table></div>
+    </section>
+
     <div class="section-title"><h2>Users</h2></div>
     <section class="card">
       <div class="table-scroll"><table>
@@ -120,7 +128,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  await Promise.all([loadStatus(), loadUsers(), loadLogs()]);
+  await Promise.all([loadStatus(), loadUsers(), loadLogs(), loadPendingSignups()]);
 
   document.getElementById("create-user-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -179,6 +187,38 @@ async function loadUsers() {
     body.querySelectorAll("[data-enable]").forEach((b) => b.addEventListener("click", () => toggleUser(b.dataset.enable, "enable")));
     body.querySelectorAll("[data-delete]").forEach((b) => b.addEventListener("click", () => deleteUser(b.dataset.delete)));
   } catch (_) { body.innerHTML = `<tr><td colspan="5" class="empty-state">Failed to load users.</td></tr>`; }
+}
+
+async function loadPendingSignups() {
+  const body = document.getElementById("pending-body");
+  try {
+    const rows = await api.listPendingSignups();
+    document.getElementById("pending-count").textContent = rows.filter((r) => r.status === "paid").length;
+    if (!rows.length) { body.innerHTML = `<tr><td colspan="6" class="empty-state">No signup requests.</td></tr>`; return; }
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    body.innerHTML = rows.map((r) => `
+      <tr>
+        <td><strong>${esc(r.username)}</strong></td>
+        <td class="muted">${esc(r.email)}</td>
+        <td>${esc(r.plan)}</td>
+        <td><span class="tag ${esc(String(r.status).toUpperCase())}">${esc(String(r.status).toUpperCase())}</span></td>
+        <td class="muted">${esc(r.created_at)}</td>
+        <td>${r.status === "paid"
+          ? `<div style="display:flex;gap:8px"><button class="btn btn-primary" data-approve="${r.id}">Approve</button><button class="btn btn-danger" data-reject="${r.id}">Reject</button></div>`
+          : r.status === "pending" ? `<span class="muted">Awaiting payment</span>` : ""}</td>
+      </tr>`).join("");
+    body.querySelectorAll("[data-approve]").forEach((b) => b.addEventListener("click", () => reviewSignup(b.dataset.approve, "approve")));
+    body.querySelectorAll("[data-reject]").forEach((b) => b.addEventListener("click", () => reviewSignup(b.dataset.reject, "reject")));
+  } catch (_) { body.innerHTML = `<tr><td colspan="6" class="empty-state">Failed to load signups.</td></tr>`; }
+}
+
+async function reviewSignup(id, action) {
+  if (action === "reject" && !confirm("Reject this signup?")) return;
+  try {
+    if (action === "approve") await api.approveSignup(id); else await api.rejectSignup(id);
+    showToast(action === "approve" ? "Account created" : "Signup rejected", "success");
+    await Promise.all([loadPendingSignups(), loadUsers()]);
+  } catch (err) { showToast(err.message, "error"); }
 }
 
 async function toggleUser(id, action) {

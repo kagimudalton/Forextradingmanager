@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create account · QUANTIS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body">
+
+  <div class="auth-shell">
+    <div class="auth-brand">
+      <a href="index.html" class="brand-mark" style="width:fit-content">
+        <span class="brand-dot"></span>
+        <span class="brand-name">QUANTIS</span>
+      </a>
+      <h1>Start trading<br>smarter today</h1>
+      <p class="brand-sub">Subscribe, and your account is activated as soon as your payment is confirmed and approved.</p>
+      <ul class="brand-points">
+        <li><span class="pt green"></span> Pay with MTN, Airtel or card</li>
+        <li><span class="pt blue"></span> Signals, scanner, journal &amp; backtester</li>
+        <li><span class="pt orange"></span> Your trading data stays private</li>
+      </ul>
+    </div>
+
+    <div class="auth-panel">
+      <div class="card auth-card signup-card">
+
+        <div class="signup-step active" id="step-form">
+          <h2>Create your account</h2>
+          <p class="muted">Choose a plan, then pay securely with Pesapal.</p>
+          <form id="signup-form" autocomplete="off">
+            <label for="su-email">Email</label>
+            <input id="su-email" type="email" placeholder="you@example.com" required>
+
+            <label for="su-username">Username</label>
+            <input id="su-username" type="text" placeholder="e.g. j.trader" required minlength="3">
+
+            <label for="su-password">Password</label>
+            <input id="su-password" type="password" placeholder="At least 8 characters" required minlength="8">
+
+            <label for="su-phone">Phone (optional, for mobile money)</label>
+            <input id="su-phone" type="tel" placeholder="e.g. 0772123456">
+
+            <label>Plan</label>
+            <div class="plan-grid" id="plan-grid">
+              <button type="button" class="plan-option selected" data-plan="monthly">
+                <span class="plan-name">Monthly</span>
+                <span class="plan-price" id="price-monthly">…</span>
+              </button>
+              <button type="button" class="plan-option" data-plan="yearly">
+                <span class="plan-name">Yearly</span>
+                <span class="plan-price" id="price-yearly">…</span>
+              </button>
+            </div>
+            <input type="hidden" id="su-plan" value="monthly">
+
+            <div id="signup-error" class="form-error" hidden></div>
+            <button type="submit" class="btn btn-primary btn-block" id="signup-btn">Continue to payment</button>
+            <p class="fine-print">Already have an account? <a href="login.html">Sign in</a></p>
+          </form>
+        </div>
+
+        <div class="signup-step" id="step-redirecting">
+          <div class="step-icon"><div class="spinner"></div></div>
+          <h2>Taking you to payment…</h2>
+          <p class="muted">You will pay on Pesapal's secure page.</p>
+        </div>
+
+        <div class="signup-step" id="step-confirming">
+          <div class="step-icon"><div class="spinner"></div></div>
+          <h2>Confirming your payment…</h2>
+          <p class="muted">This only takes a moment.</p>
+        </div>
+
+        <div class="signup-step" id="step-success">
+          <div class="step-icon ok">✓</div>
+          <h2>Payment received</h2>
+          <p class="muted">Thank you. Your account is awaiting admin approval. Once approved you can sign in with the username and password you chose.</p>
+          <a href="login.html" class="btn btn-primary btn-block">Go to sign in</a>
+        </div>
+
+        <div class="signup-step" id="step-error">
+          <div class="step-icon bad">!</div>
+          <h2>Something went wrong</h2>
+          <p class="muted" id="error-detail">We couldn't complete that.</p>
+          <a href="signup.html" class="btn btn-ghost btn-block">Try again</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="signup.js"></script>
+</body>
+</html>

@@ -517,3 +517,42 @@ body { animation: page-fade-in 0.2s ease both; }
   .landing-section { padding: 52px 18px; }
   .landing-section-head h2 { font-size: 24px; }
 }
+
+/* ==========================================================================
+   Signup / plans / status tags
+   ========================================================================== */
+.signup-card { max-width: 440px; width: 100%; }
+.signup-step { display: none; }
+.signup-step.active { display: block; animation: fadeUp 0.25s ease both; }
+.signup-step h2 { margin-top: 0; }
+.signup-step .btn { margin-top: 20px; }
+.signup-card label { display: block; margin-top: 14px; font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
+.signup-card input { margin-top: 6px; }
+.plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.plan-option {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left;
+  padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--surface-raised); color: var(--text-primary); cursor: pointer; font: inherit;
+  min-width: 0; transition: border-color 0.12s, background 0.12s;
+}
+.plan-option:hover { border-color: var(--border-strong); }
+.plan-option.selected { border-color: var(--blue); background: var(--blue-tint); }
+.plan-name { font-size: 13px; color: var(--text-secondary); }
+.plan-price { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.step-icon {
+  width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px; font-size: 24px; font-weight: 700; background: var(--surface-raised);
+}
+.step-icon.ok { background: var(--green-tint); color: #4ADE80; }
+.step-icon.bad { background: var(--red-tint); color: #F87171; }
+.spinner {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 3px solid var(--border-strong); border-top-color: var(--blue); animation: qspin 0.8s linear infinite;
+}
+@keyframes qspin { to { transform: rotate(360deg); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tag.PENDING { background: var(--surface-raised); color: var(--text-secondary); }
+.tag.PAID { background: rgba(217,119,6,0.14); color: #FBBF24; }
+.tag.APPROVED { background: rgba(22,163,74,0.14); color: #4ADE80; }
+.tag.REJECTED { background: rgba(220,38,38,0.14); color: #F87171; }
+@media (max-width: 480px) { .plan-grid { grid-template-columns: 1fr; } }

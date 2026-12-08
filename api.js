@@ -76,6 +76,16 @@ const api = {
   enableUser: (id) => apiRequest(`/users/${id}/enable`, { method: "POST" }),
   logs: (limit = 100) => apiRequest(`/logs?limit=${limit}`),
   mt5Status: () => apiRequest("/mt5-status"),
+
+  // Signup / payment (public — no auth needed)
+  getPlans: () => apiRequest("/signup/plans"),
+  signupInitiate: (payload) => apiRequest("/signup/initiate", { method: "POST", body: payload }),
+  signupConfirm: (payload) => apiRequest("/signup/confirm", { method: "POST", body: payload }),
+
+  // Admin: pending signups
+  listPendingSignups: () => apiRequest("/pending-signups"),
+  approveSignup: (id) => apiRequest(`/pending-signups/${id}/approve`, { method: "POST" }),
+  rejectSignup: (id) => apiRequest(`/pending-signups/${id}/reject`, { method: "POST" }),
 };
 
 function connectWebSocket(onMessage) {
