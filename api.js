@@ -64,6 +64,7 @@ const api = {
   tradeBuy: (payload) => apiRequest("/trade/buy", { method: "POST", body: payload }),
   tradeSell: (payload) => apiRequest("/trade/sell", { method: "POST", body: payload }),
   tradeClose: (ticket) => apiRequest("/trade/close", { method: "POST", body: { ticket } }),
+  tradeCloseAll: () => apiRequest("/trade/close-all", { method: "POST" }),
 
   botStart: () => apiRequest("/bot/start", { method: "POST" }),
   botStop: () => apiRequest("/bot/stop", { method: "POST" }),

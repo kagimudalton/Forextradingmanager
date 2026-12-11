@@ -236,6 +236,20 @@ async function runAnalysis() {
   }
 }
 
+async function closeAllPositions() {
+  if (!confirm("Close ALL open positions on the connected MT5 account?")) return;
+  try {
+    const r = await api.tradeCloseAll();
+    const failed = (r.failed || []).length;
+    showToast(failed ? `Closed ${r.closed}, ${failed} failed` : `Closed ${r.closed} position(s)`, failed ? "error" : "success");
+    await loadViewData(currentView);
+  } catch (err) { showToast(err.message, "error"); }
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close-all]")) closeAllPositions();
+});
+
 async function closeTrade(ticket) {
   try {
     await api.tradeClose(ticket);
