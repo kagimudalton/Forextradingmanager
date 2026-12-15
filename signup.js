@@ -51,7 +51,9 @@ function updateTotal() {
 
 async function loadPlanPrices() {
   try {
-    const { currency, plans } = await api.getPlans();
+    const { currency, plans, email_notifications } = await api.getPlans();
+    const note = document.getElementById("su-notify-note");
+    if (note && email_notifications) note.textContent = " We'll also email you the moment it's approved.";
     CURRENCY = currency || "";
     PLANS = plans || {};
     renderPrices();
