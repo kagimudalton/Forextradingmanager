@@ -69,6 +69,7 @@ const api = {
   botStart: () => apiRequest("/bot/start", { method: "POST" }),
   botStop: () => apiRequest("/bot/stop", { method: "POST" }),
   botStatus: () => apiRequest("/bot/status"),
+  botLive: () => apiRequest("/bot/live"),
 
   listUsers: () => apiRequest("/users"),
   createUser: (payload) => apiRequest("/users/create", { method: "POST", body: payload }),
@@ -86,6 +87,7 @@ const api = {
   // Admin: pending signups
   listPendingSignups: () => apiRequest("/pending-signups"),
   approveSignup: (id) => apiRequest(`/pending-signups/${id}/approve`, { method: "POST" }),
+  refundSignup: (id) => apiRequest(`/pending-signups/${id}/refund`, { method: "POST" }),
   rejectSignup: (id) => apiRequest(`/pending-signups/${id}/reject`, { method: "POST" }),
 };
 

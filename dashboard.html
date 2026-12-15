@@ -19,6 +19,7 @@
     <ul class="nav-group">
       <li class="nav-label">Workspace</li>
       <li><a class="nav-link" data-view="overview" href="#overview"><span class="ic">◧</span> Dashboard</a></li>
+      <li><a class="nav-link" data-view="livebot" href="#livebot"><span class="ic">◉</span> Live Bot <i class="nav-live" id="nav-live" hidden></i></a></li>
       <li><a class="nav-link" data-view="scanner" href="#scanner"><span class="ic">◎</span> Market Scanner</a></li>
       <li><a class="nav-link" data-view="signals" href="#signals"><span class="ic">✦</span> AI Signals</a></li>
       <li><a class="nav-link" data-view="portfolio" href="#portfolio"><span class="ic">▤</span> Portfolio</a></li>
@@ -93,9 +94,10 @@
           <button class="btn btn-primary" id="btn-analyze">🔍 Analyze Markets</button>
           <button class="btn btn-success" id="btn-generate">✦ Generate Signals</button>
           <button class="btn btn-warning" id="btn-start-bot">▶ Start Auto Mode</button>
-          <button class="btn btn-danger" id="btn-stop-bot">■ Stop Bot</button>
+          <button class="btn btn-danger" id="btn-stop-bot" title="Stops the bot and closes the trades it opened">■ Stop Bot &amp; Close Its Trades</button>
         </div>
         <p class="muted" style="margin-top:14px;margin-bottom:0" id="bot-status-line">Bot status: —</p>
+        <p style="margin:8px 0 0"><a href="#livebot" class="lb-link" data-goto="livebot">Open the live bot monitor →</a></p>
       </section>
 
       <div class="grid-2">
@@ -149,6 +151,81 @@
           <tbody id="signals-body"><tr><td colspan="6" class="empty-state">Loading signal history…</td></tr></tbody>
         </table></div>
       </section>
+    </div>
+
+
+    <!-- ======================= VIEW: LIVE BOT ======================= -->
+    <div class="view" id="view-livebot" hidden>
+
+      <div class="lb-banner" id="lb-banner" hidden></div>
+
+      <section class="card lb-hero">
+        <div class="lb-state">
+          <span class="lb-badge" id="lb-badge" data-s="stopped"><i></i><b id="lb-badge-text">Stopped</b></span>
+          <p class="lb-note" id="lb-note">Loading…</p>
+        </div>
+        <div class="lb-next">
+          <div class="lb-next-top"><span>Next scan</span><b id="lb-next">—</b></div>
+          <div class="lb-bar"><i id="lb-next-bar"></i></div>
+          <small id="lb-last">—</small>
+        </div>
+        <div class="lb-actions">
+          <button class="btn btn-warning" id="lb-start" type="button">▶ Start</button>
+          <button class="btn btn-danger" id="lb-stop" type="button">■ Stop &amp; close its trades</button>
+        </div>
+      </section>
+
+      <section class="stat-grid lb-stats">
+        <div class="card stat-card"><span class="stat-label">Bot trades open</span><span class="stat-value" id="lb-open">—</span></div>
+        <div class="card stat-card"><span class="stat-label">Open P/L</span><span class="stat-value" id="lb-openpnl">—</span></div>
+        <div class="card stat-card"><span class="stat-label">Opened today</span><span class="stat-value" id="lb-opened">—</span></div>
+        <div class="card stat-card"><span class="stat-label">Closed today</span><span class="stat-value" id="lb-closed">—</span><span class="muted lb-sub" id="lb-closed-sub"></span></div>
+        <div class="card stat-card"><span class="stat-label">Closed P/L today</span><span class="stat-value" id="lb-pnl">—</span></div>
+      </section>
+
+      <section class="card lb-chart" id="lbc-card" aria-label="Live market chart">
+        <div class="lbc-bg" aria-hidden="true"></div>
+        <div class="lbc-head">
+          <div class="lbc-tabs" id="lbc-tabs" role="tablist"></div>
+          <div class="lbc-price"><b id="lbc-last">—</b><span id="lbc-chg" class="lbc-chg"></span></div>
+          <div class="lbc-tf" id="lbc-tf" role="tablist">
+            <button type="button" data-tf="M5">5m</button>
+            <button type="button" data-tf="M15" class="on">15m</button>
+            <button type="button" data-tf="H1">1h</button>
+          </div>
+        </div>
+        <div class="lbc-wrap" id="lbc-wrap">
+          <canvas id="lbc-canvas"></canvas>
+          <div class="lbc-tip" id="lbc-tip" hidden></div>
+          <div class="lbc-empty" id="lbc-empty">Loading chart…</div>
+        </div>
+        <div class="lbc-foot">
+          <span class="lbc-live"><i></i> Live · refreshes every 10s</span>
+          <span class="lbc-key"><u class="e"></u>Entry <u class="s"></u>Stop loss <u class="t"></u>Take profit</span>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <div>
+          <div class="section-title"><h2>Trades the bot is running</h2><span class="muted lb-live-tag"><i></i> updates every 3s</span></div>
+          <section class="card">
+            <div class="table-scroll"><table>
+              <thead><tr><th>Symbol</th><th>Type</th><th>Lots</th><th>Entry</th><th>Now</th><th>P/L</th><th>SL / TP</th><th>Open for</th><th></th></tr></thead>
+              <tbody id="lb-trades"><tr><td colspan="9" class="empty-state">Loading…</td></tr></tbody>
+            </table></div>
+          </section>
+        </div>
+
+        <div>
+          <div class="section-title"><h2>Scanner right now</h2></div>
+          <section class="card" id="lb-signal"><div class="empty-state">Waiting for the first scan…</div></section>
+
+          <div class="section-title"><h2>Activity</h2></div>
+          <section class="card lb-feed-card">
+            <ul class="lb-feed" id="lb-feed"><li class="empty-state">No activity yet.</li></ul>
+          </section>
+        </div>
+      </div>
     </div>
 
     <!-- ======================= VIEW: PORTFOLIO ======================= -->
@@ -337,5 +414,7 @@
 <script src="api.js"></script>
 <script src="shared.js"></script>
 <script src="dashboard.js"></script>
+<script src="livebot.js"></script>
+  <script src="livechart.js"></script>
 </body>
 </html>

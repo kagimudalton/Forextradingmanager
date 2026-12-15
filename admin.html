@@ -203,13 +203,25 @@ async function loadPendingSignups() {
         <td>${esc(r.plan)}</td>
         <td><span class="tag ${esc(String(r.status).toUpperCase())}">${esc(String(r.status).toUpperCase())}</span></td>
         <td class="muted">${esc(r.created_at)}</td>
-        <td>${r.status === "paid"
-          ? `<div style="display:flex;gap:8px"><button class="btn btn-primary" data-approve="${r.id}">Approve</button><button class="btn btn-danger" data-reject="${r.id}">Reject</button></div>`
-          : r.status === "pending" ? `<span class="muted">Awaiting payment</span>` : ""}</td>
+        <td>${r.refund_status ? `<span class="muted">Refund requested</span>`
+          : r.status === "paid"
+          ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-approve="${r.id}">Approve</button><button class="btn btn-danger" data-reject="${r.id}">Reject</button><button class="btn" data-refund="${r.id}">Refund</button></div>`
+          : r.status === "pending" ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted">Awaiting payment</span>${r.has_payment ? `<button class="btn" data-refund="${r.id}">Refund</button>` : ""}</div>` : ""}</td>
       </tr>`).join("");
     body.querySelectorAll("[data-approve]").forEach((b) => b.addEventListener("click", () => reviewSignup(b.dataset.approve, "approve")));
+    body.querySelectorAll("[data-refund]").forEach((b) => b.addEventListener("click", () => refundSignup(b.dataset.refund, b)));
     body.querySelectorAll("[data-reject]").forEach((b) => b.addEventListener("click", () => reviewSignup(b.dataset.reject, "reject")));
   } catch (_) { body.innerHTML = `<tr><td colspan="6" class="empty-state">Failed to load signups.</td></tr>`; }
+}
+
+async function refundSignup(id, btn) {
+  if (!confirm("Refund this payment IN FULL to the wallet/card it came from?\n\nPesapal verifies it first. A payment can only be refunded once, and this signup will be rejected.")) return;
+  btn.disabled = true;
+  try {
+    const r = await api.refundSignup(id);
+    showToast(`Refund requested (${Math.round(r.amount).toLocaleString()}). Pesapal may still need you to approve it.`, "success");
+    await loadPendingSignups();
+  } catch (err) { showToast(err.message, "error"); btn.disabled = false; }
 }
 
 async function reviewSignup(id, action) {

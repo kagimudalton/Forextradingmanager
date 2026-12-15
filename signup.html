@@ -3,93 +3,194 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Create account · QUANTIS</title>
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#070A0D">
+<title>Create your account · QUANTIS</title>
+<link rel="stylesheet" href="signup.css">
 </head>
-<body class="auth-body">
+<body class="su">
 
-  <div class="auth-shell">
-    <div class="auth-brand">
-      <a href="index.html" class="brand-mark" style="width:fit-content">
-        <span class="brand-dot"></span>
-        <span class="brand-name">QUANTIS</span>
-      </a>
-      <h1>Start trading<br>smarter today</h1>
-      <p class="brand-sub">Subscribe, and your account is activated as soon as your payment is confirmed and approved.</p>
-      <ul class="brand-points">
-        <li><span class="pt green"></span> Pay with MTN, Airtel or card</li>
-        <li><span class="pt blue"></span> Signals, scanner, journal &amp; backtester</li>
-        <li><span class="pt orange"></span> Your trading data stays private</li>
+  <div class="su-bg" aria-hidden="true"><span class="su-orb o1"></span><span class="su-orb o2"></span></div>
+
+  <header class="su-top">
+    <a href="index.html" class="su-logo" aria-label="QUANTIS home">
+      <span class="su-logo-mark"></span><span>QUANTIS</span>
+    </a>
+    <p class="su-top-note">Already a member? <a href="login.html">Sign in</a></p>
+  </header>
+
+  <main class="su-wrap">
+
+    <!-- ============ Left: story ============ -->
+    <section class="su-showcase">
+      <span class="su-eyebrow"><i></i> Private trading workspace</span>
+      <h1>Trade with <em>clarity</em>,<br>not noise.</h1>
+      <p class="su-lead">Market scanning, risk control and an automated bot, in one calm workspace built for traders across Africa.</p>
+
+      <ul class="su-feats">
+        <li>
+          <span class="su-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+          <div><strong>Market scanner &amp; AI signals</strong><span>Ranked opportunities with a confidence score.</span></div>
+        </li>
+        <li>
+          <span class="su-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div><strong>Built-in risk manager</strong><span>Stop-loss, take-profit and position sizing on every bot order.</span></div>
+        </li>
+        <li>
+          <span class="su-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/></svg></span>
+          <div><strong>Live auto-trading bot</strong><span>Watch every decision it makes, in real time.</span></div>
+        </li>
+        <li>
+          <span class="su-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 11h6M9 15h6"/></svg></span>
+          <div><strong>Journal, backtester &amp; reports</strong><span>Learn from every trade you take.</span></div>
+        </li>
       </ul>
-    </div>
 
-    <div class="auth-panel">
-      <div class="card auth-card signup-card">
+      <div class="su-glass" aria-hidden="true">
+        <div class="su-glass-head"><span class="su-live"><i></i> Live scanner</span><span class="su-sample">Sample view</span></div>
+        <svg viewBox="0 0 320 90" preserveAspectRatio="none" class="su-chart">
+          <defs>
+            <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#34D399" stop-opacity=".35"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></linearGradient>
+          </defs>
+          <path class="su-area" d="M0 70 L30 62 L60 66 L90 48 L120 54 L150 36 L180 42 L210 26 L240 32 L270 16 L320 22 L320 90 L0 90Z" fill="url(#g1)"/>
+          <path class="su-line" d="M0 70 L30 62 L60 66 L90 48 L120 54 L150 36 L180 42 L210 26 L240 32 L270 16 L320 22" fill="none" stroke="#34D399" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+      </div>
 
-        <div class="signup-step active" id="step-form">
+      <div class="su-trust">
+        <span class="su-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Payments secured by Pesapal</span>
+        <span class="su-pill">MTN MoMo</span><span class="su-pill">Airtel Money</span><span class="su-pill">Visa</span>
+      </div>
+    </section>
+
+    <!-- ============ Right: form ============ -->
+    <section class="su-panel">
+      <div class="su-card" id="su-card" data-stage="1">
+
+        <ol class="su-steps" aria-label="Progress">
+          <li data-n="1"><b>1</b><span>Details</span></li>
+          <li data-n="2"><b>2</b><span>Plan</span></li>
+          <li data-n="3"><b>3</b><span>Payment</span></li>
+        </ol>
+
+        <!-- Form -->
+        <div class="su-step active" id="step-form">
           <h2>Create your account</h2>
-          <p class="muted">Choose a plan, then pay securely with Pesapal.</p>
-          <form id="signup-form" autocomplete="off">
-            <label for="su-email">Email</label>
-            <input id="su-email" type="email" placeholder="you@example.com" required>
+          <p class="su-sub">Takes about a minute. You'll pay on Pesapal's secure page.</p>
 
-            <label for="su-username">Username</label>
-            <input id="su-username" type="text" placeholder="e.g. j.trader" required minlength="3">
-
-            <label for="su-password">Password</label>
-            <input id="su-password" type="password" placeholder="At least 8 characters" required minlength="8">
-
-            <label for="su-phone">Phone (optional, for mobile money)</label>
-            <input id="su-phone" type="tel" placeholder="e.g. 0772123456">
-
-            <label>Plan</label>
-            <div class="plan-grid" id="plan-grid">
-              <button type="button" class="plan-option selected" data-plan="monthly">
-                <span class="plan-name">Monthly</span>
-                <span class="plan-price" id="price-monthly">…</span>
-              </button>
-              <button type="button" class="plan-option" data-plan="yearly">
-                <span class="plan-name">Yearly</span>
-                <span class="plan-price" id="price-yearly">…</span>
-              </button>
+          <form id="signup-form" autocomplete="off" novalidate>
+            <div class="su-field">
+              <label for="su-email">Email</label>
+              <div class="su-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+                <input id="su-email" type="email" placeholder="you@example.com" autocomplete="email" inputmode="email" required>
+              </div>
             </div>
-            <input type="hidden" id="su-plan" value="monthly">
 
-            <div id="signup-error" class="form-error" hidden></div>
-            <button type="submit" class="btn btn-primary btn-block" id="signup-btn">Continue to payment</button>
-            <p class="fine-print">Already have an account? <a href="login.html">Sign in</a></p>
+            <div class="su-field">
+              <label for="su-username">Username</label>
+              <div class="su-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
+                <input id="su-username" type="text" placeholder="Choose a username" autocomplete="username" minlength="3" required>
+              </div>
+            </div>
+
+            <div class="su-field">
+              <label for="su-password">Password</label>
+              <div class="su-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <input id="su-password" type="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+                <button type="button" class="su-eye" id="su-eye" aria-label="Show password">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="su-meter" id="su-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div class="su-field">
+              <label for="su-phone">Mobile money number <em>optional</em></label>
+              <div class="su-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
+                <input id="su-phone" type="tel" placeholder="e.g. 0772 123 456" autocomplete="tel" inputmode="tel">
+              </div>
+            </div>
+
+            <div class="su-field">
+              <label id="plan-label">Choose your plan</label>
+              <div class="su-plans" id="plan-grid" role="radiogroup" aria-labelledby="plan-label">
+                <button type="button" class="su-plan selected" data-plan="monthly" role="radio" aria-checked="true">
+                  <span class="su-plan-name">Monthly</span>
+                  <span class="su-plan-price" id="price-monthly">…</span>
+                  <span class="su-plan-note">per month</span>
+                </button>
+                <button type="button" class="su-plan" data-plan="yearly" role="radio" aria-checked="false">
+                  <span class="su-badge" id="yearly-badge" hidden>Best value</span>
+                  <span class="su-plan-name">Yearly</span>
+                  <span class="su-plan-price" id="price-yearly">…</span>
+                  <span class="su-plan-note" id="yearly-note">per year</span>
+                </button>
+              </div>
+              <input type="hidden" id="su-plan" value="monthly">
+            </div>
+
+            <ul class="su-incl">
+              <li>Scanner, AI signals &amp; risk manager</li>
+              <li>Auto-trading bot with live monitor</li>
+              <li>Journal, backtester &amp; reports</li>
+            </ul>
+
+            <div class="su-total">
+              <span>Total today</span>
+              <strong id="su-total">—</strong>
+            </div>
+
+            <div id="signup-error" class="su-error" role="alert" hidden></div>
+
+            <button type="submit" class="su-btn" id="signup-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <span>Continue to secure payment</span>
+            </button>
+            <p class="su-fine">After payment, an admin approves your account and you can sign in with the details above.</p>
           </form>
         </div>
 
-        <div class="signup-step" id="step-redirecting">
-          <div class="step-icon"><div class="spinner"></div></div>
+        <!-- Redirecting -->
+        <div class="su-step" id="step-redirecting">
+          <div class="su-state"><div class="su-spin"></div></div>
           <h2>Taking you to payment…</h2>
-          <p class="muted">You will pay on Pesapal's secure page.</p>
+          <p class="su-sub">You'll complete the payment on Pesapal's secure page.</p>
         </div>
 
-        <div class="signup-step" id="step-confirming">
-          <div class="step-icon"><div class="spinner"></div></div>
+        <!-- Confirming -->
+        <div class="su-step" id="step-confirming">
+          <div class="su-state"><div class="su-spin"></div></div>
           <h2>Confirming your payment…</h2>
-          <p class="muted">This only takes a moment.</p>
+          <p class="su-sub">This only takes a moment. Please don't close this page.</p>
         </div>
 
-        <div class="signup-step" id="step-success">
-          <div class="step-icon ok">✓</div>
+        <!-- Success -->
+        <div class="su-step" id="step-success">
+          <div class="su-state ok">
+            <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 27 8 8 15-17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
           <h2>Payment received</h2>
-          <p class="muted">Thank you. Your account is awaiting admin approval. Once approved you can sign in with the username and password you chose.</p>
-          <a href="login.html" class="btn btn-primary btn-block">Go to sign in</a>
+          <p class="su-sub">Thank you! Your account is now waiting for admin approval. Once approved, sign in with the username and password you chose.</p>
+          <a href="login.html" class="su-btn su-btn-block">Go to sign in</a>
         </div>
 
-        <div class="signup-step" id="step-error">
-          <div class="step-icon bad">!</div>
+        <!-- Error -->
+        <div class="su-step" id="step-error">
+          <div class="su-state bad">
+            <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M26 15v14M26 36v1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          </div>
           <h2>Something went wrong</h2>
-          <p class="muted" id="error-detail">We couldn't complete that.</p>
-          <a href="signup.html" class="btn btn-ghost btn-block">Try again</a>
+          <p class="su-sub" id="error-detail">We couldn't complete that.</p>
+          <a href="signup.html" class="su-btn su-btn-block su-btn-ghost">Try again</a>
         </div>
 
       </div>
-    </div>
-  </div>
+      <p class="su-legal">Need help? Contact your administrator.</p>
+    </section>
+  </main>
 
   <script src="config.js"></script>
   <script src="api.js"></script>
