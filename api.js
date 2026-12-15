@@ -78,6 +78,7 @@ const api = {
   enableUser: (id) => apiRequest(`/users/${id}/enable`, { method: "POST" }),
   logs: (limit = 100) => apiRequest(`/logs?limit=${limit}`),
   mt5Status: () => apiRequest("/mt5-status"),
+  bridgePair: () => apiRequest("/bridge/pair", { method: "POST" }),
 
   // Signup / payment (public — no auth needed)
   getPlans: () => apiRequest("/signup/plans"),

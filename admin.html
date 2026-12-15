@@ -82,6 +82,16 @@
         <div class="opp-row"><span class="muted">MT5 Connection</span><strong id="mt5-conn-status">—</strong></div>
         <div class="opp-row"><span class="muted">Data Mode</span><strong id="mt5-mode">—</strong></div>
         <div class="opp-row"><span class="muted">Broker Server</span><strong id="mt5-server">—</strong></div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div><strong>Link a PC to MT5</strong><div class="muted" style="font-size:12.5px;margin-top:2px">Get a one-time code, then run the bridge setup on that PC and type it in.</div></div>
+            <button type="button" class="btn btn-primary" id="pair-btn">Get pairing code</button>
+          </div>
+          <div id="pair-box" hidden style="margin-top:14px;text-align:center;padding:14px;border:1px dashed var(--border-strong);border-radius:10px">
+            <div id="pair-code" style="font:700 30px/1.1 var(--font-mono);letter-spacing:4px;user-select:all"></div>
+            <div class="muted" style="font-size:12.5px;margin-top:8px">Expires in <b id="pair-left">10:00</b> · works once</div>
+          </div>
+        </div>
       </section>
     </div>
 
@@ -213,6 +223,27 @@ async function loadPendingSignups() {
     body.querySelectorAll("[data-reject]").forEach((b) => b.addEventListener("click", () => reviewSignup(b.dataset.reject, "reject")));
   } catch (_) { body.innerHTML = `<tr><td colspan="6" class="empty-state">Failed to load signups.</td></tr>`; }
 }
+
+let pairTimer = null;
+async function getPairingCode() {
+  const btn = document.getElementById("pair-btn");
+  btn.disabled = true;
+  try {
+    const r = await api.bridgePair();
+    document.getElementById("pair-code").textContent = r.code;
+    document.getElementById("pair-box").hidden = false;
+    let left = r.expires_in;
+    clearInterval(pairTimer);
+    const draw = () => {
+      const el = document.getElementById("pair-left");
+      if (left <= 0) { clearInterval(pairTimer); document.getElementById("pair-box").hidden = true; return; }
+      el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; left -= 1;
+    };
+    draw(); pairTimer = setInterval(draw, 1000);
+  } catch (err) { showToast(err.message, "error"); }
+  finally { btn.disabled = false; }
+}
+document.getElementById("pair-btn").addEventListener("click", getPairingCode);
 
 async function refundSignup(id, btn) {
   if (!confirm("Refund this payment IN FULL to the wallet/card it came from?\n\nPesapal verifies it first. A payment can only be refunded once, and this signup will be rejected.")) return;
