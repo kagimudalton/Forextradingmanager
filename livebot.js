@@ -83,16 +83,25 @@ function lbRender() {
       const maxMin = (t.max_hours || 8) * 60;
       const pct = t.age_min == null ? 0 : Math.min(100, Math.round((t.age_min / maxMin) * 100));
       const age = t.age_min == null ? "—" : t.age_min >= 60 ? `${Math.floor(t.age_min / 60)}h ${t.age_min % 60}m` : `${t.age_min}m`;
+      const strat = t.strategy ? lbEsc(String(t.strategy).replace("QUANTIS Adaptive · ", "")) : "";
+      const chips = [
+        t.confidence != null ? `<span class="lb-chip">${t.confidence}% conf</span>` : "",
+        t.rr ? `<span class="lb-chip">RR 1:${Number(t.rr).toFixed(1)}</span>` : "",
+        t.regime ? `<span class="lb-chip">${lbEsc(String(t.regime).toLowerCase())}</span>` : "",
+        t.breakeven ? `<span class="lb-chip ok" title="Stop moved to entry (+ a small lock)">🔒 break-even</span>` : "",
+        t.trailing ? `<span class="lb-chip ok" title="Stop follows price">↗ trailing</span>` : "",
+      ].join("");
+      const rn = t.r_now == null ? "" : `<small class="${lbCls(t.r_now)}">${t.r_now >= 0 ? "+" : ""}${Number(t.r_now).toFixed(2)}R</small>`;
       return `<tr>
-        <td><strong>${lbEsc(t.symbol)}</strong></td>
+        <td><strong>${lbEsc(t.symbol)}</strong>${strat ? `<small class="lb-strat" title="${lbEsc((t.reasons || []).join(" • "))}">${strat}</small>` : ""}</td>
         <td><span class="opp-dir ${lbEsc(t.type)}">${lbEsc(t.type)}</span></td>
         <td>${lbEsc(t.volume)}</td>
         <td>${t.open_price ?? "—"}</td>
         <td>${t.current_price ?? "—"}</td>
-        <td class="${lbCls(t.profit)}"><strong>${lbSigned(t.profit)}</strong></td>
-        <td class="muted lb-sltp">${t.sl ?? "—"} / ${t.tp ?? "—"}</td>
+        <td class="${lbCls(t.profit)}"><strong>${lbSigned(t.profit)}</strong>${rn}</td>
+        <td class="muted lb-sltp">${t.sl ?? "—"} / ${t.tp ?? "—"}<div class="lb-chips">${chips}</div></td>
         <td><div class="lb-age"><span>${age}</span><div class="lb-bar sm" title="Auto-closes after ${t.max_hours}h"><i style="width:${pct}%"></i></div></div></td>
-        <td>${t.ticket ? `<button class="btn btn-ghost" data-lb-close="${t.ticket}">Close</button>` : ""}</td>
+        <td class="lb-acts">${t.id ? `<button class="btn btn-ghost" data-lb-adj="${t.id}">SL/TP</button>` : ""}${t.ticket ? `<button class="btn btn-ghost" data-lb-close="${t.ticket}">Close</button>` : ""}</td>
       </tr>`;
     }).join("");
     body.querySelectorAll("[data-lb-close]").forEach((b) => b.addEventListener("click", async () => {
@@ -100,6 +109,7 @@ function lbRender() {
       try { await api.tradeClose(Number(b.dataset.lbClose)); showToast("Trade closed", "success"); await liveBotRefresh(); }
       catch (err) { showToast(err.message, "error"); b.disabled = false; }
     }));
+    body.querySelectorAll("[data-lb-adj]").forEach((b) => b.addEventListener("click", () => lbAdjust(Number(b.dataset.lbAdj))));
   }
 
   // ----- scanner card -----
@@ -115,7 +125,27 @@ function lbRender() {
         <span class="lb-sig-pct ${hit ? "up" : ""}">${best.confidence}%</span>
       </div>
       <div class="lb-meter"><i style="width:${Math.min(100, best.confidence)}%" class="${hit ? "hit" : ""}"></i><u style="left:${c.threshold}%" title="Bot acts at ${c.threshold}%"></u></div>
-      <p class="muted lb-sig-note">${hit ? "Above the bot's threshold" : `Needs ${c.threshold}% to trade`} · ${c.scanned || 0} symbols scanned</p>`;
+      <p class="muted lb-sig-note">${hit ? "Above the bot's threshold" : `Needs ${c.threshold}% to trade`} · ${c.scanned || 0} symbols scanned</p>
+      ${best.setup ? `<p class="lb-sig-setup">Setup: <b>${lbEsc(best.setup)}</b> · 1h trend <b class="tr-${lbEsc(best.trend_label)}">${lbEsc(best.trend_label || "—")}</b> · ${lbEsc(best.regime || "")}</p>` : ""}
+      ${(c.signals || []).length ? `<ul class="lb-sigs">${c.signals.map((x) => `<li><b>${lbEsc(x.symbol)}</b><span class="tr-${lbEsc(x.trend_label)}">${x.trend_label === "UPTREND" ? "▲" : x.trend_label === "DOWNTREND" ? "▼" : "◆"} ${lbEsc((x.trend_label || "").toLowerCase())}</span><em>${x.direction !== "HOLD" ? `${lbEsc(x.direction)} ${x.confidence}%` : "hold"}</em></li>`).join("")}</ul>` : ""}`;
+  }
+
+  // ----- risk status -----
+  const rk = lbEl("lb-risk"), r = s.risk;
+  if (!r || !s.running && !(s.open_trades || []).length && !r.blocked) { rk.hidden = true; }
+  else {
+    rk.hidden = false;
+    const used = r.day_limit ? Math.max(0, Math.min(100, (-Math.min(0, r.day_pnl) / r.day_limit) * 100)) : 0;
+    rk.dataset.k = r.blocked ? "blocked" : r.recovery_mode ? "recovery" : "ok";
+    rk.innerHTML = `
+      <div class="lb-risk-row">
+        <div><span class="lb-risk-k">Today vs loss limit</span><b class="${lbCls(r.day_pnl)}">${lbSigned(r.day_pnl)}</b> <span class="muted">/ −${Number(r.day_limit || 0).toFixed(2)} max</span>
+          <div class="lb-bar sm"><i class="lb-risk-bar" style="width:${used}%"></i></div></div>
+        <div><span class="lb-risk-k">Trades today</span><b>${r.opened_today}</b> <span class="muted">/ ${r.max_trades_day}</span></div>
+        <div><span class="lb-risk-k">Loss streak</span><b class="${r.streak ? "down" : ""}">${r.streak}</b></div>
+        <div><span class="lb-risk-k">Mode</span><b>${r.blocked ? "Paused" : r.recovery_mode ? "Recovery (half size)" : "Normal"}</b></div>
+      </div>
+      ${r.blocked ? `<p class="lb-risk-why">⛔ ${lbEsc(r.blocked)}</p>` : r.recovery_mode ? `<p class="lb-risk-why">After a loss today the bot trades at reduced size until it recovers.</p>` : ""}`;
   }
 
   // ----- feed -----
@@ -164,4 +194,77 @@ document.addEventListener("DOMContentLoaded", () => {
   const probe = async () => { try { lbNavDot((await api.botStatus()).running); } catch (_) {} };
   probe();
   setInterval(probe, 20000);
+});
+
+
+/* ---------- adjust SL / TP of one trade ---------- */
+function lbAdjust(id) {
+  const t = ((lbSnap && lbSnap.open_trades) || []).find((x) => x.id === id);
+  if (!t) return;
+  document.getElementById("lb-modal")?.remove();
+  const m = document.createElement("div");
+  m.id = "lb-modal"; m.className = "lb-modal";
+  m.innerHTML = `<form class="card lb-modal-box">
+    <h3>Adjust ${lbEsc(t.symbol)} ${lbEsc(t.type)}</h3>
+    <p class="muted">Entry ${t.open_price} · now ${t.current_price ?? "—"}. Leave a box empty to keep it unchanged. The bot's trailing stop only ever moves the stop in your favour, so it will not undo a tighter stop you set.</p>
+    <label>Stop loss<input name="sl" type="number" step="any" value="${t.sl ?? ""}" inputmode="decimal"></label>
+    <label>Take profit<input name="tp" type="number" step="any" value="${t.tp ?? ""}" inputmode="decimal"></label>
+    <div class="lb-modal-btns"><button type="button" class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-warning" type="submit">Save</button></div>
+    <p class="lb-modal-err" hidden></p></form>`;
+  document.body.appendChild(m);
+  const f = m.querySelector("form"), err = m.querySelector(".lb-modal-err");
+  m.addEventListener("click", (e) => { if (e.target === m || e.target.hasAttribute("data-x")) m.remove(); });
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const sl = f.sl.value === "" ? null : Number(f.sl.value), tp = f.tp.value === "" ? null : Number(f.tp.value);
+    const changed = { sl: sl !== null && sl !== t.sl ? sl : null, tp: tp !== null && tp !== t.tp ? tp : null };
+    if (changed.sl === null && changed.tp === null) { m.remove(); return; }
+    f.querySelector("[type=submit]").disabled = true;
+    try { await api.tradeModify(id, changed.sl, changed.tp); showToast("Stop/target updated", "success"); m.remove(); liveBotRefresh(); }
+    catch (ex) { err.hidden = false; err.textContent = ex.message; f.querySelector("[type=submit]").disabled = false; }
+  });
+}
+
+/* ---------- bot settings panel ---------- */
+const BC = { loaded: false, fields: [], cfg: {}, defaults: {} };
+const BC_GROUPS = [
+  ["Entries", ["min_confidence", "sessions_only", "avoid_news", "trade_ranges"]],
+  ["Risk & reward", ["rr_target", "min_rr", "sl_atr_mult"]],
+  ["Trade management", ["breakeven", "breakeven_at_r", "trailing", "trail_start_r", "trail_atr_mult", "max_hours", "stale_hours"]],
+  ["Safety net", ["daily_loss_pct", "max_trades_day", "max_open", "loss_streak_pause", "pause_minutes", "symbol_cooldown_h", "recovery_risk"]],
+];
+async function bcLoad() {
+  const r = await api.botConfig();
+  BC.fields = r.fields; BC.cfg = r.config; BC.defaults = r.defaults; BC.loaded = true;
+  bcRender();
+}
+function bcRender() {
+  const f = lbEl("bc-form"), by = Object.fromEntries(BC.fields.map((x) => [x.key, x]));
+  f.innerHTML = BC_GROUPS.map(([g, keys]) => `<fieldset><legend>${g}</legend>${keys.filter((k) => by[k]).map((k) => {
+    const x = by[k], v = BC.cfg[k];
+    return x.type === "bool"
+      ? `<label class="bc-row bc-bool"><span>${lbEsc(x.label)}</span><input type="checkbox" name="${k}" ${v ? "checked" : ""}></label>`
+      : `<label class="bc-row"><span>${lbEsc(x.label)}<small>${x.min} – ${x.max}</small></span><input type="number" name="${k}" value="${v}" min="${x.min}" max="${x.max}" step="${x.type === "int" ? 1 : "any"}" inputmode="decimal"></label>`;
+  }).join("")}</fieldset>`).join("") +
+    `<div class="bc-btns"><button type="button" class="btn btn-ghost" id="bc-reset">Reset to safe defaults</button><button class="btn btn-warning" type="submit">Save settings</button></div>
+     <p class="muted bc-note">Values outside the allowed range are clamped. Lower risk settings are always accepted; there is no setting that guarantees profit.</p>`;
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const tg = lbEl("bc-toggle"), f = lbEl("bc-form"); if (!tg || !f) return;
+  tg.addEventListener("click", async () => {
+    f.hidden = !f.hidden; tg.textContent = f.hidden ? "Edit" : "Close";
+    if (!f.hidden && !BC.loaded) { try { await bcLoad(); } catch (e) { showToast(e.message, "error"); f.hidden = true; tg.textContent = "Edit"; } }
+  });
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = {};
+    BC.fields.forEach((x) => { const el = f.elements[x.key]; if (el) out[x.key] = x.type === "bool" ? el.checked : Number(el.value); });
+    try { const r = await api.saveBotConfig(out); BC.cfg = r.config; bcRender(); showToast("Bot settings saved", "success"); }
+    catch (ex) { showToast(ex.message, "error"); }
+  });
+  f.addEventListener("click", async (e) => {
+    if (e.target.id !== "bc-reset") return;
+    try { const r = await api.resetBotConfig(); BC.cfg = r.config; bcRender(); showToast("Settings reset", "success"); }
+    catch (ex) { showToast(ex.message, "error"); }
+  });
 });

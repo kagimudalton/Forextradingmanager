@@ -361,33 +361,80 @@ async function loadRiskDetail() {
   catch (_) { card.innerHTML = `<div class="empty-state">Failed to load risk status.</div>`; }
 }
 
+const rpMoney = (n) => (n == null ? "—" : fmtMoney(n));
+const rpBar = (items, label) => items.map((x) => {
+  const max = Math.max(...items.map((i) => Math.abs(i.pnl)), 1), w = Math.round(Math.abs(x.pnl) / max * 100);
+  return `<div class="rp-bar-row"><span class="rp-bar-l">${label(x)}</span>
+    <span class="rp-bar-t"><i class="${x.pnl >= 0 ? "up" : "down"}" style="width:${w}%"></i></span>
+    <span class="rp-bar-v ${x.pnl >= 0 ? "up" : "down"}">${rpMoney(x.pnl)}</span></div>`;
+}).join("");
+
+function rpDrawCurve(points) {
+  const cv = document.getElementById("rp-curve"), empty = document.getElementById("rp-curve-empty");
+  if (!cv) return;
+  if (!points || points.length < 2) { cv.hidden = true; empty.hidden = false; return; }
+  cv.hidden = false; empty.hidden = true;
+  const r = cv.parentElement.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.max(260, r.width - 32), H = 180;
+  cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const ys = [0, ...points.map((p) => p.equity)], lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
+  const X = (i) => 8 + (W - 70) * i / (points.length - 1), Y = (v) => 10 + (H - 24) * (1 - (v - lo) / span);
+  ctx.font = "11px ui-monospace, monospace"; ctx.fillStyle = "rgba(160,170,190,.85)"; ctx.textBaseline = "middle";
+  ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(8, Y(0)); ctx.lineTo(W - 62, Y(0)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillText("0", W - 56, Y(0)); ctx.fillText(hi.toFixed(0), W - 56, Y(hi)); if (lo < 0) ctx.fillText(lo.toFixed(0), W - 56, Y(lo));
+  const end = points[points.length - 1].equity, col = end >= 0 ? "#4ADE80" : "#F87171";
+  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+  points.forEach((p, i) => (i ? ctx.lineTo(X(i), Y(p.equity)) : ctx.moveTo(X(i), Y(p.equity)))); ctx.stroke();
+  ctx.lineTo(X(points.length - 1), Y(0)); ctx.lineTo(X(0), Y(0)); ctx.closePath(); ctx.fillStyle = end >= 0 ? "rgba(74,222,128,.10)" : "rgba(248,113,113,.10)"; ctx.fill();
+}
+
 async function loadReports() {
   try {
     const [summary, trades] = await Promise.all([api.reportsSummary(), api.reportsTrades(50)]);
+    const set = (id, t, cls) => { const e = document.getElementById(id); if (e) { e.textContent = t; if (cls !== undefined) e.className = `stat-value ${cls}`; } };
 
-    document.getElementById("rp-pnl").textContent = fmtMoney(summary.total_pnl);
-    document.getElementById("rp-pnl").className = `stat-value ${summary.total_pnl >= 0 ? "up" : "down"}`;
-    document.getElementById("rp-winrate").textContent = fmtPct(summary.win_rate);
-    document.getElementById("rp-best").textContent = fmtMoney(summary.best_trade);
-    document.getElementById("rp-worst").textContent = fmtMoney(summary.worst_trade);
+    set("rp-pnl", fmtMoney(summary.total_pnl), summary.total_pnl >= 0 ? "up" : "down");
+    set("rp-winrate", fmtPct(summary.win_rate));
+    set("rp-best", fmtMoney(summary.best_trade)); set("rp-worst", fmtMoney(summary.worst_trade));
+    set("rp-exp", summary.closed_trades ? (summary.expectancy >= 0 ? "+" : "") + fmtMoney(summary.expectancy) : "—", summary.expectancy >= 0 ? "up" : "down");
+    set("rp-payoff", summary.payoff_ratio != null ? `${summary.payoff_ratio} : 1` : "—");
+    set("rp-dd", summary.closed_trades ? fmtMoney(summary.max_drawdown) : "—");
+    set("rp-avgr", summary.avg_r != null ? `${summary.avg_r >= 0 ? "+" : ""}${summary.avg_r}R` : "—", summary.avg_r == null ? "" : summary.avg_r >= 0 ? "up" : "down");
+
+    const ins = document.getElementById("rp-insights");
+    if (ins) { ins.hidden = !(summary.insights || []).length; ins.innerHTML = `<h3>What your data says</h3><ul>${(summary.insights || []).map((x) => `<li>${lbEsc(x)}</li>`).join("")}</ul><p class="muted">Observations from your own closed trades — not predictions.</p>`; }
+    const p = summary.periods || {};
+    const per = document.getElementById("rp-periods");
+    if (per) per.textContent = p["7d"] ? `Today ${fmtMoney(p.today.pnl)} · 7d ${fmtMoney(p["7d"].pnl)} · 30d ${fmtMoney(p["30d"].pnl)}` : "";
+    rpDrawCurve(summary.equity_curve);
+
+    const strat = document.getElementById("rp-by-strategy");
+    const rows = [...(summary.by_strategy || []), ...(summary.by_setup || []).map((x) => ({ ...x, key: "↳ " + x.key }))];
+    strat.innerHTML = rows.length ? rpBar(rows, (x) => `${lbEsc(x.key)} <small class="muted">${x.trades} · ${x.win_rate}%</small>`) : `<div class="empty-state">No closed trades yet.</div>`;
+    const ex = document.getElementById("rp-exits"), names = { TP: "Hit take profit", SL: "Hit stop loss", "stale": "Time-stop (no progress)", MANUAL: "Closed manually", OTHER: "Other" };
+    ex.innerHTML = (summary.exit_reasons || []).length ? rpBar(summary.exit_reasons, (x) => `${lbEsc(names[x.key] || String(x.key).replace(/_/g, " "))} <small class="muted">${x.trades}</small>`) : `<div class="empty-state">Exit types appear for trades the bot closes.</div>`;
+    const hr = document.getElementById("rp-hours");
+    hr.innerHTML = (summary.by_hour || []).length ? rpBar(summary.by_hour, (x) => `${String(x.key).padStart(2, "0")}:00 <small class="muted">${x.trades}</small>`) : `<div class="empty-state">No data yet.</div>`;
 
     const bySymbolCard = document.getElementById("rp-by-symbol");
     bySymbolCard.innerHTML = !summary.by_symbol.length
       ? `<div class="empty-state">No closed trades yet.</div>`
       : summary.by_symbol.map((s) => `
           <div class="opp-row">
-            <span><strong>${s.symbol}</strong> <span class="muted">(${s.trades} trades)</span></span>
+            <span><strong>${s.symbol}</strong> <span class="muted">(${s.trades} trades · ${s.win_rate}% win)</span></span>
             <span class="${s.pnl >= 0 ? "up" : "down"}">${fmtMoney(s.pnl)}</span>
           </div>
         `).join("");
 
     const tradesBody = document.getElementById("rp-trades-body");
     tradesBody.innerHTML = !trades.length
-      ? `<tr><td colspan="4" class="empty-state">No trades yet.</td></tr>`
+      ? `<tr><td colspan="5" class="empty-state">No trades yet.</td></tr>`
       : trades.map((t) => `
           <tr>
             <td><strong>${t.symbol}</strong></td>
             <td><span class="opp-dir ${t.type}">${t.type}</span></td>
+            <td class="muted">${lbEsc(String(t.strategy || "—").replace("QUANTIS Adaptive · ", ""))}</td>
             <td class="${(t.profit || 0) >= 0 ? "up" : "down"}">${t.profit !== null ? fmtMoney(t.profit) : "—"}</td>
             <td><span class="tag ${t.status === "OPEN" ? "MEDIUM" : "LOW"}">${t.status}</span></td>
           </tr>
@@ -431,13 +478,23 @@ async function runAnalyst() {
   card.innerHTML = `<div class="empty-state">Analyzing ${symbol}…</div>`;
   try {
     const result = await api.marketAnalyst(symbol);
+    const lab = result.trend_label || result.trend, rec = result.your_record;
+    const list = (arr) => (arr && arr.length ? `<ul class="an-list">${arr.map((x) => `<li>${lbEsc(x)}</li>`).join("")}</ul>` : "");
     card.innerHTML = `
-      <div class="opp-row"><span class="muted">Trend</span><strong>${result.trend}</strong></div>
+      <div class="an-head"><span class="an-badge tr-${lbEsc(lab)}">${lab === "UPTREND" ? "▲" : lab === "DOWNTREND" ? "▼" : "◆"} ${lbEsc(lab)}</span>
+        ${result.direction && result.direction !== "HOLD" ? `<span class="opp-dir ${lbEsc(result.direction)}">${lbEsc(result.direction)}</span>` : `<span class="tag LOW">No trade setup</span>`}
+        <span class="an-src">${result.ai_written ? "✦ AI-written (" + lbEsc(result.ai_source || "AI") + ")" : "Rule-based read"}</span></div>
+      <div class="opp-row"><span class="muted">Market regime</span><strong>${lbEsc(result.regime || "—")}</strong></div>
       <div class="opp-row"><span class="muted">RSI</span><strong>${result.rsi}</strong></div>
       <div class="opp-row"><span class="muted">Support / Resistance</span><strong>${result.support ?? "—"} / ${result.resistance ?? "—"}</strong></div>
       <div class="opp-row"><span class="muted">Confidence</span><strong>${result.confidence}%</strong></div>
-      <p style="margin-top:16px;line-height:1.6">${result.summary}</p>
-      <p class="muted" style="margin-top:14px;font-size:12px">${result.disclaimer}</p>
+      ${result.fib ? `<div class="opp-row"><span class="muted">Fibonacci 38.2 / 50 / 61.8</span><strong>${result.fib.levels["0.382"]} / ${result.fib.levels["0.5"]} / ${result.fib.levels["0.618"]}</strong></div>` : ""}
+      ${result.setup ? `<div class="opp-row"><span class="muted">Setup</span><strong>${lbEsc(result.setup)}</strong></div>` : ""}
+      <p class="an-summary">${lbEsc(result.summary)}</p>
+      ${(result.reasons || []).length ? `<h4 class="an-h">Why</h4>${list(result.reasons)}` : ""}
+      ${(result.warnings || []).length ? `<h4 class="an-h warn">Watch out</h4>${list(result.warnings)}` : ""}
+      ${rec && rec.trades ? `<p class="muted an-rec">Your record on ${lbEsc(result.symbol)}: ${rec.trades} trades, ${rec.wins} wins, net ${fmtMoney(rec.net)}.</p>` : ""}
+      <p class="muted" style="margin-top:14px;font-size:12px">${lbEsc(result.disclaimer)}</p>
     `;
   } catch (err) {
     card.innerHTML = `<div class="empty-state">Failed to analyze ${symbol}: ${err.message}</div>`;
@@ -485,6 +542,8 @@ async function loadJournal() {
     document.getElementById("jr-winrate").textContent = fmtPct(stats.win_rate);
     document.getElementById("jr-avgrr").textContent = stats.avg_rr !== null ? `1:${stats.avg_rr}` : "—";
     document.getElementById("jr-best-strategy").textContent = stats.best_strategy || "—";
+    const ji = document.getElementById("jr-insights");
+    if (ji) { ji.hidden = !(stats.insights || []).length; ji.innerHTML = `<h3>Journal insights</h3><ul>${(stats.insights || []).map((x) => `<li>${lbEsc(x)}</li>`).join("")}</ul>`; }
 
     const byStrategyCard = document.getElementById("jr-by-strategy");
     byStrategyCard.innerHTML = !stats.by_strategy.length
@@ -504,9 +563,9 @@ async function loadJournal() {
             <td><strong>${t.symbol}</strong></td>
             <td><span class="opp-dir ${t.type}">${t.type}</span></td>
             <td class="${(t.profit || 0) >= 0 ? "up" : "down"}">${t.profit !== null ? fmtMoney(t.profit) : "—"}</td>
-            <td><input type="text" class="jr-input" data-field="strategy" data-id="${t.id}" value="${t.strategy || ""}" placeholder="e.g. EMA crossover" style="width:120px;padding:6px;background:transparent;border:1px solid var(--card-border);border-radius:6px;color:var(--text-primary);font-size:12.5px"></td>
-            <td><input type="text" class="jr-input" data-field="notes" data-id="${t.id}" value="${t.notes || ""}" placeholder="Why this trade?" style="width:140px;padding:6px;background:transparent;border:1px solid var(--card-border);border-radius:6px;color:var(--text-primary);font-size:12.5px"></td>
-            <td><input type="text" class="jr-input" data-field="emotion" data-id="${t.id}" value="${t.emotion || ""}" placeholder="calm / fomo / etc" style="width:100px;padding:6px;background:transparent;border:1px solid var(--card-border);border-radius:6px;color:var(--text-primary);font-size:12.5px"></td>
+            <td><input type="text" class="jr-input" data-field="strategy" data-id="${t.id}" value="${lbEsc(t.strategy || "")}" placeholder="e.g. EMA crossover" title="${lbEsc(t.strategy || "")}" style="width:120px;padding:6px;background:transparent;border:1px solid var(--card-border);border-radius:6px;color:var(--text-primary);font-size:12.5px"></td>
+            <td><input type="text" class="jr-input" data-field="notes" data-id="${t.id}" value="${lbEsc(t.notes || "")}" placeholder="Why this trade?" style="width:140px;padding:6px;background:transparent;border:1px solid var(--card-border);border-radius:6px;color:var(--text-primary);font-size:12.5px"></td>
+            <td><input type="text" class="jr-input" data-field="emotion" data-id="${t.id}" value="${lbEsc(t.emotion || "")}" placeholder="calm / fomo / etc" style="width:100px;padding:6px;background:transparent;border:1px solid var(--card-border);border-radius:6px;color:var(--text-primary);font-size:12.5px"></td>
             <td><button class="btn btn-ghost" data-explain="${t.id}">Explain</button></td>
           </tr>
         `).join("");
@@ -528,8 +587,19 @@ async function loadJournal() {
 
 async function explainTrade(tradeId) {
   try {
-    const result = await api.explainTrade(tradeId);
-    alert(`${result.narrative}\n\n${result.study_note}\n\n${result.disclaimer}`);
+    const r = await api.explainTrade(tradeId);
+    document.getElementById("lb-modal")?.remove();
+    const m = document.createElement("div"); m.id = "lb-modal"; m.className = "lb-modal";
+    const rs = (r.reasons || []).map((x) => `<li>${lbEsc(x)}</li>`).join("");
+    m.innerHTML = `<div class="card lb-modal-box wide"><h3>Trade review ${r.ai_written ? '<span class="an-src">✦ AI-written</span>' : ""}</h3>
+      ${r.planned_rr || r.r_multiple != null ? `<p class="muted">${r.planned_rr ? `Planned reward:risk 1:${r.planned_rr}` : ""}${r.r_multiple != null ? ` · Result ${r.r_multiple >= 0 ? "+" : ""}${r.r_multiple}R` : ""}</p>` : ""}
+      <p class="an-summary">${lbEsc(r.narrative).replace(/\n/g, "<br>")}</p>
+      ${rs ? `<h4 class="an-h">What the bot saw at entry</h4><ul class="an-list">${rs}</ul>` : ""}
+      <h4 class="an-h">Lesson</h4><p>${lbEsc(r.study_note)}</p>
+      <p class="muted" style="font-size:12px">${lbEsc(r.disclaimer)}</p>
+      <div class="lb-modal-btns"><button class="btn btn-warning" data-x type="button">Close</button></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener("click", (e) => { if (e.target === m || e.target.hasAttribute("data-x")) m.remove(); });
   } catch (err) { showToast(err.message, "error"); }
 }
 

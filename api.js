@@ -70,6 +70,11 @@ const api = {
   botStop: () => apiRequest("/bot/stop", { method: "POST" }),
   botStatus: () => apiRequest("/bot/status"),
   botLive: () => apiRequest("/bot/live"),
+  botConfig: () => apiRequest("/bot/config"),
+  saveBotConfig: (cfg) => apiRequest("/bot/config", { method: "PUT", body: cfg }),
+  resetBotConfig: () => apiRequest("/bot/config/reset", { method: "POST" }),
+  tradeModify: (trade_id, sl, tp) => apiRequest("/trade/modify", { method: "POST", body: { trade_id, sl, tp } }),
+  trendRead: (symbol) => apiRequest(`/tools/trend/${encodeURIComponent(symbol)}`),
 
   listUsers: () => apiRequest("/users"),
   createUser: (payload) => apiRequest("/users/create", { method: "POST", body: payload }),

@@ -183,6 +183,8 @@
         <div class="card stat-card"><span class="stat-label">Closed P/L today</span><span class="stat-value" id="lb-pnl">—</span></div>
       </section>
 
+      <section class="card lb-risk" id="lb-risk" hidden></section>
+
       <section class="card lb-chart" id="lbc-card" aria-label="Live market chart">
         <div class="lbc-bg" aria-hidden="true"></div>
         <div class="lbc-head">
@@ -194,13 +196,26 @@
             <button type="button" data-tf="H1">1h</button>
           </div>
         </div>
+        <div class="lbc-tools">
+          <button type="button" id="lbc-ind" class="lbc-ind" title="Show what the bot sees: trend, regime, support and resistance">📊 Trend indicator</button>
+          <span class="lbc-trend" id="lbc-trend" hidden></span>
+          <span class="lbc-sp"></span>
+          <button type="button" id="lbc-ema" title="EMA 8 / 21 / 50">EMA</button>
+          <button type="button" id="lbc-fib" title="Fibonacci retracement of the latest swing">Fib</button>
+          <button type="button" id="lbc-lv" class="on" title="Support and resistance the bot uses">S/R</button>
+          <button type="button" id="lbc-zin" title="Zoom in" aria-label="Zoom in">＋</button>
+          <button type="button" id="lbc-zout" title="Zoom out" aria-label="Zoom out">－</button>
+          <button type="button" id="lbc-reset" title="Reset zoom and position" aria-label="Reset view">⟲</button>
+          <button type="button" id="lbc-full" title="Full screen" aria-label="Full screen">⛶</button>
+        </div>
+        <div class="lbc-read" id="lbc-read" hidden></div>
         <div class="lbc-wrap" id="lbc-wrap">
           <canvas id="lbc-canvas"></canvas>
           <div class="lbc-tip" id="lbc-tip" hidden></div>
           <div class="lbc-empty" id="lbc-empty">Loading chart…</div>
         </div>
         <div class="lbc-foot">
-          <span class="lbc-live"><i></i> Live · refreshes every 10s</span>
+          <span class="lbc-live"><i></i> Live · refreshes every 10s · scroll/pinch to zoom, drag to move</span>
           <span class="lbc-key"><u class="e"></u>Entry <u class="s"></u>Stop loss <u class="t"></u>Take profit</span>
         </div>
       </section>
@@ -223,6 +238,12 @@
           <div class="section-title"><h2>Activity</h2></div>
           <section class="card lb-feed-card">
             <ul class="lb-feed" id="lb-feed"><li class="empty-state">No activity yet.</li></ul>
+          </section>
+
+          <div class="section-title"><h2>Bot settings</h2><button class="btn btn-ghost" id="bc-toggle" type="button">Edit</button></div>
+          <section class="card bc-card" id="bc-card">
+            <p class="muted bc-intro" id="bc-intro">Risk, reward, trailing and safety limits the bot follows for your account. Changes apply on the next scan.</p>
+            <form id="bc-form" hidden></form>
           </section>
         </div>
       </div>
@@ -278,7 +299,21 @@
         <div class="card stat-card"><span class="stat-label">Win Rate</span><span class="stat-value" id="rp-winrate">—</span></div>
         <div class="card stat-card"><span class="stat-label">Best Trade</span><span class="stat-value up" id="rp-best">—</span></div>
         <div class="card stat-card"><span class="stat-label">Worst Trade</span><span class="stat-value down" id="rp-worst">—</span></div>
+        <div class="card stat-card"><span class="stat-label">Expectancy / trade</span><span class="stat-value" id="rp-exp">—</span></div>
+        <div class="card stat-card"><span class="stat-label">Avg win : avg loss</span><span class="stat-value" id="rp-payoff">—</span></div>
+        <div class="card stat-card"><span class="stat-label">Max drawdown</span><span class="stat-value down" id="rp-dd">—</span></div>
+        <div class="card stat-card"><span class="stat-label">Avg R / trade</span><span class="stat-value" id="rp-avgr">—</span></div>
       </section>
+
+      <section class="card rp-insights" id="rp-insights" hidden></section>
+      <div class="section-title"><h2>Equity curve <span class="muted" style="font-weight:400;font-size:13px">(realised P/L)</span></h2><span class="muted" id="rp-periods"></span></div>
+      <section class="card rp-curve"><canvas id="rp-curve" height="180"></canvas><div class="empty-state" id="rp-curve-empty" hidden>Close a few trades to see your curve.</div></section>
+      <div class="grid-2 rp-breakdowns">
+        <div><div class="section-title"><h2>By strategy / setup</h2></div><section class="card" id="rp-by-strategy"><div class="empty-state">Loading…</div></section></div>
+        <div><div class="section-title"><h2>How trades ended</h2></div><section class="card" id="rp-exits"><div class="empty-state">Loading…</div></section></div>
+      </div>
+      <div class="section-title"><h2>By hour opened (UTC)</h2></div>
+      <section class="card" id="rp-hours"><div class="empty-state">Loading…</div></section>
 
       <div class="grid-2">
         <div>
@@ -289,8 +324,8 @@
           <div class="section-title"><h2>Trade Log</h2></div>
           <section class="card">
             <div class="table-scroll"><table>
-              <thead><tr><th>Symbol</th><th>Type</th><th>Profit</th><th>Status</th></tr></thead>
-              <tbody id="rp-trades-body"><tr><td colspan="4" class="empty-state">Loading…</td></tr></tbody>
+              <thead><tr><th>Symbol</th><th>Type</th><th>Strategy</th><th>Profit</th><th>Status</th></tr></thead>
+              <tbody id="rp-trades-body"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
             </table></div>
           </section>
         </div>
@@ -346,6 +381,7 @@
       </section>
 
       <div class="section-title"><h2>By Strategy</h2></div>
+      <section class="card rp-insights" id="jr-insights" hidden></section>
       <section class="card" id="jr-by-strategy" style="margin-bottom:24px"><div class="empty-state">Loading…</div></section>
 
       <div class="section-title"><h2>Recent Trades — add notes</h2></div>
