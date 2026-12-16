@@ -48,7 +48,7 @@ async function lcFetch(force) {
   LC.busy = true;
   const sym = LC.symbol, tf = LC.tf;
   try {
-    const count = 200;
+    const count = 500;
     const res = await api.chartRates(sym, tf, count);
     if (sym !== LC.symbol || tf !== LC.tf) return;       // user switched while loading
     LC.candles = (res.candles || []).filter((c) => c && c.close != null);
@@ -123,6 +123,15 @@ function lcDraw() {
     ctx.textAlign = "left"; ctx.fillText(lcFmt(p, last0), padL + cw + 8, y);
   }
 
+  // volume (subtle, bottom strip)
+  const vmax = Math.max(...cs.map((x) => x.volume || 0), 1), vh = ch * 0.10;
+  const stepV = cw / cs.length;
+  cs.forEach((x, i) => {
+    const h = (x.volume || 0) / vmax * vh; if (!h) return;
+    ctx.fillStyle = x.close >= x.open ? "rgba(74,222,128,.10)" : "rgba(248,113,113,.10)";
+    ctx.fillRect(padL + stepV * i + stepV * 0.16, padT + ch - h, Math.max(1, stepV * 0.68), h);
+  });
+
   // candles
   const n = cs.length, step = cw / n, bw = Math.max(1.5, Math.min(14, step * 0.68));
   const X = (i) => padL + step * (i + 0.5);
@@ -139,10 +148,10 @@ function lcDraw() {
   // EMA lines (computed on the full history so they are correct at the left edge)
   if (LC.ema) {
     const base = all.length - vis - LC.off;
-    [[8, "#FBBF24"], [21, "#60A5FA"], [50, "#C084FC"]].forEach(([per, col]) => {
+    [[8, "#FBBF24"], [21, "#60A5FA"], [50, "#C084FC"], [200, "#F5F6F8"]].forEach(([per, col]) => {
       const k = 2 / (per + 1); let e = all[0].close; const arr = [];
       all.forEach((x, i) => { e = i ? x.close * k + e * (1 - k) : x.close; arr.push(e); });
-      ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = .85; ctx.beginPath();
+      ctx.strokeStyle = col; ctx.lineWidth = per === 200 ? 1.8 : 1.2; ctx.globalAlpha = per === 200 ? .9 : .85; ctx.beginPath();
       cs.forEach((_, i) => { const y = Y(arr[base + i]), x = X(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.stroke(); ctx.globalAlpha = 1;
     });
@@ -207,6 +216,12 @@ function lcDraw() {
     ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(Math.round(X(i)) + .5, padT); ctx.lineTo(Math.round(X(i)) + .5, padT + ch); ctx.stroke();
     ctx.setLineDash([]);
+    if (LC.hoverY != null && LC.hoverY > padT && LC.hoverY < padT + ch) {
+      const pv = hi - (LC.hoverY - padT) / ch * (hi - lo);
+      ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(padL, Math.round(LC.hoverY) + .5); ctx.lineTo(padL + cw, Math.round(LC.hoverY) + .5); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#2B3140"; ctx.fillRect(padL + cw + 2, LC.hoverY - 9, padR - 4, 18);
+      ctx.fillStyle = "#F5F6F8"; ctx.textAlign = "left"; ctx.font = "11px ui-monospace, monospace"; ctx.fillText(lcFmt(pv, last0), padL + cw + 7, LC.hoverY + .5);
+    }
     const c = cs[i], tip = lcEl("lbc-tip"), d = new Date(c.time * 1000);
     tip.hidden = false;
     tip.textContent = `${d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}  O ${lcFmt(c.open, last.close)}  H ${lcFmt(c.high, last.close)}  L ${lcFmt(c.low, last.close)}  C ${lcFmt(c.close, last.close)}`;
@@ -236,9 +251,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const cv = lcEl("lbc-canvas");
-  const move = (e) => { const r = cv.getBoundingClientRect(); LC.hover = e.clientX - r.left; lcDraw(); };
+  const move = (e) => { const r = cv.getBoundingClientRect(); LC.hover = e.clientX - r.left; LC.hoverY = e.clientY - r.top; lcDraw(); };
   cv.addEventListener("pointermove", move);
-  cv.addEventListener("pointerleave", () => { LC.hover = null; lcDraw(); });
+  cv.addEventListener("pointerleave", () => { LC.hover = null; LC.hoverY = null; lcDraw(); });
   cv.addEventListener("pointerdown", move);
 
   if (window.ResizeObserver) new ResizeObserver(() => lcDraw()).observe(lcEl("lbc-wrap"));
@@ -313,7 +328,7 @@ document.addEventListener("DOMContentLoaded", () => {
   lcEl("lbc-zin").addEventListener("click", () => lcZoom(0.7));
   lcEl("lbc-zout").addEventListener("click", () => lcZoom(1.4));
   lcEl("lbc-reset").addEventListener("click", lcResetView);
-  lcEl("lbc-ema").addEventListener("click", (e) => { LC.ema = !LC.ema; e.currentTarget.classList.toggle("on", LC.ema); lcDraw(); });
+  lcEl("lbc-ema").addEventListener("click", (e) => { LC.ema = !LC.ema; e.currentTarget.classList.toggle("on", LC.ema); const k = lcEl("lbc-emakey"); if (k) k.hidden = !LC.ema; lcDraw(); });
   lcEl("lbc-fib").addEventListener("click", (e) => { LC.fib = !LC.fib; e.currentTarget.classList.toggle("on", LC.fib); if (LC.fib) lcTrend(true); lcDraw(); });
   lcEl("lbc-lv").addEventListener("click", (e) => { LC.levels = !LC.levels; e.currentTarget.classList.toggle("on", LC.levels); lcDraw(); });
   lcEl("lbc-ind").addEventListener("click", (e) => {
