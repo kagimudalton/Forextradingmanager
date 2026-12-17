@@ -32,6 +32,7 @@
       <li><a class="nav-link" data-view="journal" href="#journal"><span class="ic">📓</span> Journal</a></li>
       <li><a class="nav-link" data-view="calendar" href="#calendar"><span class="ic">📅</span> Calendar</a></li>
       <li><a class="nav-link" data-view="backtest" href="#backtest"><span class="ic">🧪</span> Backtester</a></li>
+      <li><a class="nav-link" data-view="learn" href="#learn"><span class="ic">📖</span> Learn</a></li>
 
       <li class="nav-label">Account</li>
       <li><a class="nav-link" data-page="profile" href="profile.html"><span class="ic">⚙</span> Settings</a></li>
@@ -294,6 +295,11 @@
 
     <!-- ======================= VIEW: REPORTS ======================= -->
     <div class="view" id="view-reports" hidden>
+      <section class="card rv-card" id="rv-card">
+        <div class="rv-head"><h3>Review</h3>
+          <div class="lbc-tf" id="rv-tabs"><button type="button" data-p="day">Today</button><button type="button" data-p="week" class="on">Week</button><button type="button" data-p="month">Month</button></div></div>
+        <div id="rv-body" class="muted">Loading…</div>
+      </section>
       <div class="section-title"><h2>Performance Reports</h2></div>
       <section class="stat-grid" style="margin-bottom:24px">
         <div class="card stat-card"><span class="stat-label">Total P&amp;L</span><span class="stat-value" id="rp-pnl">—</span></div>
@@ -406,10 +412,34 @@
       </section>
     </div>
 
+    <!-- ======================= VIEW: LEARN ======================= -->
+    <div class="view" id="view-learn" hidden>
+      <div class="section-title"><h2>Trading terms, in plain English</h2></div>
+      <section class="card"><input type="search" id="learn-q" class="learn-q" placeholder="Search: support, fibonacci, drawdown…" aria-label="Search terms"></section>
+      <div id="learn-list" class="learn-list"></div>
+    </div>
+
     <!-- ======================= VIEW: BACKTESTER ======================= -->
     <div class="view" id="view-backtest" hidden>
-      <div class="section-title"><h2>Strategy Backtester</h2></div>
-      <p class="muted" style="margin-top:-8px">EMA crossover with optional RSI filter. In mock mode this runs against synthetic data — real once MetaApi is connected.</p>
+      <div class="section-title"><h2>Test the QUANTIS Adaptive bot</h2></div>
+      <p class="muted" style="margin-top:-8px">Replays the live bot's exact rules (4h / 1h / 15m / 5m reading, risk checks, break-even, trailing) on real MT5 history. Past results never promise future ones.</p>
+      <section class="card" style="margin-bottom:20px">
+        <form id="abt-form" class="form-inline">
+          <div class="form-row"><label for="abt-symbol">Symbol</label>
+            <select id="abt-symbol"><option value="ALL">All 6 symbols</option><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>NAS100</option><option>BTCUSD</option></select></div>
+          <div class="form-row"><label for="abt-days">Period</label>
+            <select id="abt-days"><option value="14">Last 14 days</option><option value="30" selected>Last 30 days</option><option value="45">Last 45 days</option><option value="60">Last 60 days</option></select></div>
+          <div class="form-row"><label for="abt-bal">Start balance ($)</label><input type="number" id="abt-bal" value="1000" min="10"></div>
+          <div class="form-row"><label for="abt-risk">Risk per trade (%)</label><input type="number" id="abt-risk" value="1" step="0.1" min="0.1" max="5"></div>
+          <div class="form-row"><label for="abt-set">Settings</label>
+            <select id="abt-set"><option value="1" selected>My Bot settings</option><option value="0">Safe defaults</option></select></div>
+          <button type="submit" class="btn btn-primary" id="abt-run" style="align-self:flex-end">Run test</button>
+        </form>
+      </section>
+      <div id="abt-result"></div>
+
+      <div class="section-title" style="margin-top:34px"><h2>Classic EMA crossover test</h2></div>
+      <p class="muted" style="margin-top:-8px">The older, simple strategy, kept for comparison.</p>
 
       <section class="card" style="margin-bottom:24px">
         <form id="bt-form" class="form-inline">
@@ -452,6 +482,7 @@
 <script src="shared.js"></script>
 <script src="dashboard.js"></script>
 <script src="livebot.js"></script>
+<script src="extras.js"></script>
   <script src="livechart.js"></script>
 </body>
 </html>

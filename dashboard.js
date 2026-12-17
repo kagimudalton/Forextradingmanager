@@ -16,7 +16,8 @@ const VIEW_META = {
   calculator:{ heading: "Risk Calculator",sub: "Suggested position size from your balance, risk %, and stop-loss" },
   journal:   { heading: "Trading Journal",sub: "Strategy, notes, and emotion tracking on every trade" },
   calendar:  { heading: "Economic Calendar", sub: "Upcoming macro events that tend to move forex markets" },
-  backtest:  { heading: "Strategy Backtester", sub: "Test an EMA crossover strategy against historical data" },
+  backtest:  { heading: "Strategy Backtester", sub: "Replay the bot's strategy on real market history" },
+  learn:     { heading: "Learn", sub: "Trading terms explained simply" },
 };
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -69,12 +70,13 @@ async function loadViewData(view) {
     case "signals":   await loadSignalHistory(); break;
     case "portfolio": await loadPortfolio(); break;
     case "risk":      await loadRiskDetail(); break;
-    case "reports":   await loadReports(); break;
+    case "reports":   await loadReports(); if (typeof loadReview === "function") loadReview(); break;
     case "analyst":   /* runs on demand via button, nothing to preload */ break;
     case "calculator":/* runs on demand via form submit */ break;
     case "journal":   await loadJournal(); break;
     case "calendar":  await loadCalendar(); break;
     case "backtest":  /* runs on demand via form submit */ break;
+    case "learn":     if (typeof renderLearn === "function") renderLearn(); break;
   }
 }
 

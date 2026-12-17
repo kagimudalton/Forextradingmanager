@@ -228,7 +228,7 @@ function lbAdjust(id) {
 /* ---------- bot settings panel ---------- */
 const BC = { loaded: false, fields: [], cfg: {}, defaults: {} };
 const BC_GROUPS = [
-  ["Entries", ["min_confidence", "ema200_filter", "sessions_only", "avoid_news", "trade_ranges"]],
+  ["Entries", ["min_confidence", "ema200_filter", "h4_filter", "sessions_only", "avoid_news", "trade_ranges"]],
   ["Risk & reward", ["rr_target", "min_rr", "sl_atr_mult"]],
   ["Trade management", ["breakeven", "breakeven_at_r", "trailing", "trail_start_r", "trail_atr_mult", "max_hours", "stale_hours"]],
   ["Safety net", ["daily_loss_pct", "max_trades_day", "max_open", "loss_streak_pause", "pause_minutes", "symbol_cooldown_h", "recovery_risk"]],

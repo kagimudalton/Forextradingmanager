@@ -734,3 +734,16 @@ td small.up, td small.down { display: block; font-size: 11px; font-weight: 600; 
 .lbc-foot { border-top: 1px solid rgba(255,255,255,.05); padding-top: 8px; }
 .lbc-live i { box-shadow: 0 0 0 0 rgba(74,222,128,.6); animation: lbcPulse 2s infinite; }
 @keyframes lbcPulse { 70% { box-shadow: 0 0 0 7px rgba(74,222,128,0); } 100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); } }
+
+/* ---- review, backtest, learn, wake notice ---- */
+.rv-card { margin-bottom: 22px; } .rv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .rv-head h3 { margin: 0; font-size: 15px; }
+.rv-head .lbc-tf button { border: 1px solid var(--border-strong); background: rgba(255,255,255,.03); color: var(--text-secondary); font-weight: 600; font-size: 12.5px; padding: 5px 11px; border-radius: 8px; cursor: pointer; }
+.rv-head .lbc-tf button.on { color: #fff; background: rgba(59,130,246,.2); border-color: rgba(96,165,250,.6); }
+.rv-text { margin: 0 0 10px; line-height: 1.6; color: var(--text-primary); }
+.rv-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; } .rv-chips span { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-secondary); }
+.rv-sug { list-style: none; margin: 8px 0 0; padding: 0; } .rv-sug li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--border); } .rv-sug p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.5; }
+.abt-verdict { border-left: 3px solid #FBBF24; } .abt-verdict[data-l="ok"] { border-left-color: #4ADE80; } .abt-verdict[data-l="bad"] { border-left-color: #F87171; } .abt-verdict b { letter-spacing: .06em; font-size: 12px; } .abt-verdict p { margin: 6px 0 0; line-height: 1.55; }
+.abt-note { font-size: 12px; line-height: 1.6; margin-top: 16px; }
+.learn-q { width: 100%; padding: 11px 12px; background: transparent; border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text-primary); font-size: 15px; }
+.learn-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 14px; } .learn-item h3 { margin: 0 0 6px; font-size: 15px; } .learn-item p { margin: 0; line-height: 1.6; font-size: 13.5px; color: var(--text-secondary); }
+.wake-note { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 120; max-width: min(92vw, 520px); padding: 11px 16px; border-radius: 12px; background: #181B22; border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }

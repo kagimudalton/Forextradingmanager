@@ -70,6 +70,8 @@ const api = {
   botStop: () => apiRequest("/bot/stop", { method: "POST" }),
   botStatus: () => apiRequest("/bot/status"),
   botLive: () => apiRequest("/bot/live"),
+  backtestAdaptive: (p) => apiRequest("/backtest/adaptive", { method: "POST", body: p }),
+  reportsReview: (period) => apiRequest(`/reports/review?period=${period}`),
   botConfig: () => apiRequest("/bot/config"),
   saveBotConfig: (cfg) => apiRequest("/bot/config", { method: "PUT", body: cfg }),
   resetBotConfig: () => apiRequest("/bot/config/reset", { method: "POST" }),
