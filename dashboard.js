@@ -537,6 +537,7 @@ async function runRiskCalculator(e) {
 /* ---------------------------------------------------------------------- */
 
 async function loadJournal() {
+  if (typeof loadSources === "function") loadSources();
   try {
     const [stats, trades] = await Promise.all([api.journalStats(), api.reportsTrades(30)]);
 

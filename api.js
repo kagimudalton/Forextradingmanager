@@ -56,6 +56,7 @@ const api = {
 
   journalUpdate: (tradeId, payload) => apiRequest(`/journal/${tradeId}`, { method: "PATCH", body: payload }),
   journalStats: () => apiRequest("/journal/stats"),
+  journalSources: (days) => apiRequest(`/journal/sources?days=${days || 30}`),
 
   calendarUpcoming: (days = 7) => apiRequest(`/calendar/upcoming?days=${days}`),
 
@@ -70,7 +71,15 @@ const api = {
   botStop: () => apiRequest("/bot/stop", { method: "POST" }),
   botStatus: () => apiRequest("/bot/status"),
   botLive: () => apiRequest("/bot/live"),
+  alertsGet: () => apiRequest("/alerts"),
+  alertsSave: (p) => apiRequest("/alerts", { method: "PUT", body: p }),
+  alertsLink: () => apiRequest("/alerts/telegram/link", { method: "POST" }),
+  alertsCheck: () => apiRequest("/alerts/telegram/check", { method: "POST" }),
+  alertsUnlink: () => apiRequest("/alerts/telegram/unlink", { method: "POST" }),
+  alertsTest: () => apiRequest("/alerts/test", { method: "POST" }),
+  botShadow: (days) => apiRequest(`/bot/shadow?days=${days || 14}`),
   backtestAdaptive: (p) => apiRequest("/backtest/adaptive", { method: "POST", body: p }),
+  backtestCompare: (p) => apiRequest("/backtest/compare", { method: "POST", body: p }),
   reportsReview: (period) => apiRequest(`/reports/review?period=${period}`),
   botConfig: () => apiRequest("/bot/config"),
   saveBotConfig: (cfg) => apiRequest("/bot/config", { method: "PUT", body: cfg }),

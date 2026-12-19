@@ -96,7 +96,7 @@ function lcDraw() {
   ctx.clearRect(0, 0, W, H);
   const all = LC.candles;
   if (!all.length) return;
-  const vis = Math.max(15, Math.min(all.length, LC.view || (window.innerWidth < 600 ? 50 : 90)));
+  const vis = Math.max(LC_MIN_VIS, Math.min(all.length, LC.view || (window.innerWidth < 600 ? 50 : 90)));
   LC.off = Math.max(0, Math.min(all.length - vis, LC.off));
   const cs = all.slice(all.length - vis - LC.off, all.length - LC.off);
 
@@ -276,10 +276,22 @@ if (location.hash === "#livebot") window.addEventListener("load", () => setTimeo
 
 
 /* ---------- zoom / pan / fullscreen / indicators ---------- */
-function lcZoom(f) {
-  const cur = Math.max(15, Math.min(LC.candles.length || 90, LC.view || (window.innerWidth < 600 ? 50 : 90)));
-  LC.view = Math.round(Math.max(15, Math.min(LC.candles.length || 200, cur * f)));
+const LC_MIN_VIS = 25;
+function lcCurView() { return Math.max(LC_MIN_VIS, Math.min(LC.candles.length || 90, LC.view || (window.innerWidth < 600 ? 50 : 90))); }
+// Zoom by factor f (>1 zooms out) keeping the candle under `fx` (0 = left edge, 1 = right edge) in place.
+function lcSetView(target, fx) {
+  const n = LC.candles.length || 200, cur = lcCurView();
+  const next = Math.round(Math.max(LC_MIN_VIS, Math.min(n, target)));
+  if (next === cur) return;
+  const left = n - cur - LC.off, anchor = left + fx * cur;
+  const newLeft = anchor - fx * next;
+  LC.view = next; LC.off = Math.max(0, Math.round(n - next - newLeft));
   lcDraw();
+}
+function lcZoom(f, fx) { lcSetView(lcCurView() * f, fx == null ? 1 : fx); }
+function lcFx(clientX) {
+  const r = lcEl("lbc-canvas").getBoundingClientRect();
+  return Math.max(0, Math.min(1, (clientX - r.left - 6) / Math.max(1, r.width - 72)));
 }
 function lcResetView() { LC.view = 0; LC.off = 0; lcDraw(); }
 
@@ -342,19 +354,26 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && card.classList.contains("full")) lcEl("lbc-full").click(); });
 
   // wheel = zoom; drag = pan; two-finger pinch = zoom
-  cv.addEventListener("wheel", (e) => { e.preventDefault(); lcZoom(e.deltaY > 0 ? 1.15 : 0.87); }, { passive: false });
+  // Plain scrolling must scroll the PAGE. The chart only zooms on Ctrl/⌘ + wheel (also what a
+  // trackpad pinch sends), or when it is fullscreen. Zoom is gentle and size-aware.
+  cv.addEventListener("wheel", (e) => {
+    if (!(e.ctrlKey || e.metaKey || card.classList.contains("full"))) return;
+    e.preventDefault();
+    const dy = Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode === 1 ? 16 : 1)));
+    lcZoom(Math.exp(dy * 0.0035), lcFx(e.clientX));
+  }, { passive: false });
   const pts = new Map(); let dragX = null, dragOff = 0, pinch0 = 0, pinchView = 0;
   cv.addEventListener("pointerdown", (e) => {
     pts.set(e.pointerId, e.clientX); cv.setPointerCapture(e.pointerId);
     if (pts.size === 1) { dragX = e.clientX; dragOff = LC.off; }
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.abs(a - b) || 1; pinchView = LC.view || (window.innerWidth < 600 ? 50 : 90); }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.abs(a - b) || 1; pinchView = lcCurView(); }
   });
   cv.addEventListener("pointermove", (e) => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, e.clientX);
     if (pts.size === 2) {
       const [a, b] = [...pts.values()]; const d = Math.abs(a - b) || 1;
-      LC.view = Math.round(Math.max(15, Math.min(LC.candles.length || 200, pinchView * pinch0 / d))); lcDraw(); return;
+      lcSetView(pinchView * Math.pow(pinch0 / d, 0.8), lcFx((a + b) / 2)); return;
     }
     if (dragX != null) {
       const vis = LC.view || (window.innerWidth < 600 ? 50 : 90), stepPx = (LC.W - 72) / vis;

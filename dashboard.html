@@ -176,6 +176,14 @@
         </div>
       </section>
 
+      <div class="lb-tabs" id="lb-tabs" role="tablist">
+        <button type="button" data-pane="overview" class="on">Overview</button>
+        <button type="button" data-pane="chart">Chart</button>
+        <button type="button" data-pane="activity">Activity</button>
+        <button type="button" data-pane="settings">Settings</button>
+      </div>
+
+      <div class="lb-pane" data-pane="overview">
       <section class="stat-grid lb-stats">
         <div class="card stat-card"><span class="stat-label">Bot trades open</span><span class="stat-value" id="lb-open">—</span></div>
         <div class="card stat-card"><span class="stat-label">Open P/L</span><span class="stat-value" id="lb-openpnl">—</span></div>
@@ -186,6 +194,21 @@
 
       <section class="card lb-risk" id="lb-risk" hidden></section>
 
+
+        <div class="grid-2">
+          <div>
+          <div class="section-title"><h2>Trades the bot is running</h2><span class="muted lb-live-tag"><i></i> updates every 3s</span></div>
+          <div class="lb-tcards" id="lb-trades"><div class="empty-state card">Loading…</div></div>
+          </div>
+          <div>
+          <div class="section-title"><h2>Scanner right now</h2></div>
+          <section class="card" id="lb-signal"><div class="empty-state">Waiting for the first scan…</div></section>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="lb-pane" data-pane="chart" hidden>
       <section class="card lb-chart" id="lbc-card" aria-label="Live market chart">
         <div class="lbc-bg" aria-hidden="true"></div>
         <div class="lbc-head">
@@ -217,37 +240,34 @@
           <div class="lbc-empty" id="lbc-empty">Loading chart…</div>
         </div>
         <div class="lbc-foot">
-          <span class="lbc-live"><i></i> Live · refreshes every 10s · scroll/pinch to zoom, drag to move</span>
+          <span class="lbc-live"><i></i> Live · refreshes every 10s · Ctrl + scroll or pinch to zoom, drag sideways to move</span>
           <span class="lbc-key"><u class="e"></u>Entry <u class="s"></u>Stop loss <u class="t"></u>Take profit</span>
         </div>
       </section>
 
-      <div class="grid-2">
-        <div>
-          <div class="section-title"><h2>Trades the bot is running</h2><span class="muted lb-live-tag"><i></i> updates every 3s</span></div>
-          <section class="card">
-            <div class="table-scroll"><table>
-              <thead><tr><th>Symbol</th><th>Type</th><th>Lots</th><th>Entry</th><th>Now</th><th>P/L</th><th>SL / TP</th><th>Open for</th><th></th></tr></thead>
-              <tbody id="lb-trades"><tr><td colspan="9" class="empty-state">Loading…</td></tr></tbody>
-            </table></div>
-          </section>
-        </div>
+      </div>
 
-        <div>
-          <div class="section-title"><h2>Scanner right now</h2></div>
-          <section class="card" id="lb-signal"><div class="empty-state">Waiting for the first scan…</div></section>
-
+      <div class="lb-pane" data-pane="activity" hidden>
           <div class="section-title"><h2>Activity</h2></div>
           <section class="card lb-feed-card">
             <ul class="lb-feed" id="lb-feed"><li class="empty-state">No activity yet.</li></ul>
           </section>
 
+
+          <div class="section-title"><h2>Skipped setups — would they have won?</h2></div>
+          <section class="card" id="sh-card"><div class="empty-state">Loading…</div></section>
+
+      </div>
+
+      <div class="lb-pane" data-pane="settings" hidden>
           <div class="section-title"><h2>Bot settings</h2><button class="btn btn-ghost" id="bc-toggle" type="button">Edit</button></div>
           <section class="card bc-card" id="bc-card">
             <p class="muted bc-intro" id="bc-intro">Risk, reward, trailing and safety limits the bot follows for your account. Changes apply on the next scan.</p>
             <form id="bc-form" hidden></form>
           </section>
-        </div>
+
+          <div class="section-title"><h2>Alerts</h2></div>
+          <section class="card" id="al-card"><div class="empty-state">Loading…</div></section>
       </div>
     </div>
 
@@ -380,6 +400,9 @@
     <!-- ======================= VIEW: JOURNAL ======================= -->
     <div class="view" id="view-journal" hidden>
       <div class="section-title"><h2>Trading Journal</h2></div>
+      <div class="section-title"><h2>Bot vs your own trades</h2></div>
+      <section class="card" id="src-card" style="margin-bottom:24px"><div class="empty-state">Loading…</div></section>
+
       <section class="stat-grid" style="margin-bottom:24px">
         <div class="card stat-card"><span class="stat-label">Journaled Trades</span><span class="stat-value" id="jr-total">—</span></div>
         <div class="card stat-card"><span class="stat-label">Win Rate</span><span class="stat-value" id="jr-winrate">—</span></div>
@@ -434,6 +457,7 @@
           <div class="form-row"><label for="abt-set">Settings</label>
             <select id="abt-set"><option value="1" selected>My Bot settings</option><option value="0">Safe defaults</option></select></div>
           <button type="submit" class="btn btn-primary" id="abt-run" style="align-self:flex-end">Run test</button>
+          <button type="button" class="btn btn-ghost" id="abt-cmp" style="align-self:flex-end">Compare filters</button>
         </form>
       </section>
       <div id="abt-result"></div>

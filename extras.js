@@ -121,6 +121,39 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+/* Compare: same history, several rule variations, per-variant totals across symbols */
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = xEl("abt-cmp"); if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const sel = xEl("abt-symbol").value;
+    const syms = sel === "ALL" ? ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "NAS100", "BTCUSD"] : [sel];
+    const days = Number(xEl("abt-days").value), balance = Number(xEl("abt-bal").value) || 1000, risk = Number(xEl("abt-risk").value) || 1;
+    const tot = {}, order = [], failed = [];
+    btn.disabled = true; xEl("abt-run").disabled = true;
+    for (let i = 0; i < syms.length; i++) {
+      xEl("abt-result").innerHTML = `<section class="card"><div class="empty-state">Comparing rules on ${xEsc(syms[i])} (${i + 1} of ${syms.length})… this takes a little while.</div></section>`;
+      try {
+        const r = await api.backtestCompare({ symbol: syms[i], days, balance, risk_pct: risk });
+        r.variants.forEach((v) => {
+          if (!tot[v.name]) { tot[v.name] = { trades: 0, wins: 0, total_r: 0, dd: 0 }; order.push(v.name); }
+          const t = tot[v.name]; t.trades += v.trades; t.wins += v.wins; t.total_r += v.total_r; t.dd = Math.max(t.dd, v.max_drawdown_money);
+        });
+      } catch (e) { failed.push(`${syms[i]}: ${e.message}`); }
+    }
+    btn.disabled = false; xEl("abt-run").disabled = false;
+    if (!order.length) { xEl("abt-result").innerHTML = `<section class="card"><div class="empty-state">${xEsc(failed[0] || "No results")}</div></section>`; return; }
+    const best = Math.max(...order.map((n) => tot[n].total_r));
+    xEl("abt-result").innerHTML = `
+      <div class="section-title"><h2>Rule comparison — ${days} days, ${syms.length} symbol${syms.length > 1 ? "s" : ""}</h2></div>
+      <section class="card"><div class="table-scroll"><table><thead><tr><th>Rules</th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Total R</th><th>Max dip</th></tr></thead><tbody>
+      ${order.map((n) => { const t = tot[n], avg = t.trades ? t.total_r / t.trades : 0;
+        return `<tr><td><strong>${xEsc(n)}</strong>${t.total_r === best ? ' <small class="up">best</small>' : ""}</td><td>${t.trades}</td><td>${t.trades ? (t.wins / t.trades * 100).toFixed(0) : 0}%</td><td class="${avg >= 0 ? "up" : "down"}">${avg.toFixed(2)}</td><td class="${t.total_r >= 0 ? "up" : "down"}">${t.total_r.toFixed(1)}</td><td>${xMoney(t.dd)}</td></tr>`; }).join("")}
+      </tbody></table></div></section>
+      ${failed.length ? `<p class="muted" style="margin-top:12px">Skipped: ${failed.map(xEsc).join("; ")}</p>` : ""}
+      <p class="muted abt-note">How to read it: pick the rules with a good Total R <em>and</em> a sensible number of trades. A variant that only wins by taking far more trades, or only on one symbol, is not a clear improvement. Same assumptions as the main test (no news filter, spread included). Past results never promise future ones.</p>`;
+  });
+});
+
 /* ---------------------------------- learn ----------------------------------- */
 const LEARN = [
   ["Pip", "The standard small unit of price movement. For most pairs it is the 4th decimal (EURUSD 1.1000 → 1.1001 is one pip); for yen pairs it is the 2nd decimal."],
@@ -164,3 +197,183 @@ function renderLearn() {
     : `<section class="card"><div class="empty-state">No matching term.</div></section>`;
 }
 document.addEventListener("DOMContentLoaded", () => xEl("learn-q")?.addEventListener("input", renderLearn));
+
+
+/* ------------------------- skipped-setups scoreboard ------------------------- */
+async function loadShadow() {
+  const box = xEl("sh-card"); if (!box) return;
+  try {
+    const r = await api.botShadow(14);
+    if (!r.total) {
+      box.innerHTML = `<div class="empty-state">Nothing tracked yet. Each time the bot skips a setup it notes the trade it would have taken, then checks later how it ended. Leave the bot running.</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <p class="muted" style="margin:0 0 10px;line-height:1.55">Last 14 days: <b>${r.total}</b> skipped setups, <b>${r.resolved}</b> already played out. Positive R means the skip <em>cost</em> you; negative R means it <em>saved</em> you. Ignores spread, so slightly optimistic.</p>
+      <div class="table-scroll"><table><thead><tr><th>Why it was skipped</th><th>Skipped</th><th>Done</th><th>Win %</th><th>Net R</th></tr></thead><tbody>
+      ${r.groups.map((g) => `<tr><td><strong>${xEsc(g.label)}</strong>${g.resolved ? ` <span class="${g.total_r >= 0 ? "up" : "down"}">${g.total_r >= 0 ? "+" : ""}${g.total_r.toFixed(1)}R</span>` : ""}<br><small class="muted">${xEsc(g.verdict)}</small></td><td>${g.skipped}</td><td>${g.resolved}</td><td>${g.win_rate == null ? "—" : g.win_rate + "%"}</td><td class="${g.total_r >= 0 ? "up" : "down"}">${g.resolved ? (g.total_r >= 0 ? "+" : "") + g.total_r.toFixed(1) : "—"}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  } catch (e) { box.innerHTML = `<div class="empty-state">Could not load: ${xEsc(e.message)}</div>`; }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(loadShadow, 3000);
+  setInterval(() => { if (typeof currentView !== "undefined" && currentView === "livebot" && !document.hidden) loadShadow(); }, 60000);
+  document.querySelectorAll('[data-view="livebot"]').forEach((b) => b.addEventListener("click", () => setTimeout(loadShadow, 400)));
+});
+
+/* ------------------------------ Live Bot tabs ------------------------------- */
+function lbShowPane(name) {
+  document.querySelectorAll("#view-livebot .lb-pane").forEach((p) => { p.hidden = p.dataset.pane !== name; });
+  document.querySelectorAll("#lb-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.pane === name));
+  try { localStorage.setItem("lb_pane", name); } catch (e) { /* storage may be blocked */ }
+  if (name === "chart") setTimeout(() => { window.dispatchEvent(new Event("resize")); if (typeof lcDraw === "function") lcDraw(); }, 60);
+  if (name === "activity" && typeof loadShadow === "function") loadShadow();
+  if (name === "settings") loadAlerts();
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const tabs = xEl("lb-tabs"); if (!tabs) return;
+  tabs.addEventListener("click", (e) => { const b = e.target.closest("button[data-pane]"); if (b) lbShowPane(b.dataset.pane); });
+  let saved = "overview"; try { saved = localStorage.getItem("lb_pane") || "overview"; } catch (e) { /* ignore */ }
+  if (!document.querySelector(`#lb-tabs [data-pane="${saved}"]`)) saved = "overview";
+  lbShowPane(saved);
+});
+
+/* --------------------------------- alerts ----------------------------------- */
+async function loadAlerts() {
+  const box = xEl("al-card"); if (!box) return;
+  let a;
+  try { a = await api.alertsGet(); } catch (e) { box.innerHTML = `<div class="empty-state">Could not load: ${xEsc(e.message)}</div>`; return; }
+  const tog = (k, label) => `<label class="al-row"><span>${label}</span><input type="checkbox" data-al="${k}" ${a[k] ? "checked" : ""}></label>`;
+  box.innerHTML = `
+    <p class="muted" style="margin:0 0 12px;line-height:1.55">Get a message when the bot opens or closes a trade, hits a safety limit, or loses the MT5 bridge. Alerts only arrive while the bot is running.</p>
+    <div class="al-chan">
+      <div><strong>Telegram</strong><br><small class="muted">${!a.telegram_available ? "Not set up on the server yet (needs TELEGRAM_BOT_TOKEN on Render)." : a.telegram_linked ? "Connected ✓" : "Free and instant. Tap Connect, then press Start in Telegram."}</small></div>
+      <div>${!a.telegram_available ? "" : a.telegram_linked
+        ? `<button class="btn btn-ghost" id="al-unlink" type="button">Disconnect</button>`
+        : `<button class="btn btn-primary" id="al-link" type="button">Connect</button>`}</div>
+    </div>
+    <div id="al-linkbox" hidden></div>
+    <div class="al-chan">
+      <div><strong>Email</strong><br><small class="muted">${a.email_available ? "Sent to your account email." : "Email isn't set up on the server."}</small></div>
+      <div><input type="checkbox" data-al="email_on" ${a.email_on ? "checked" : ""} ${a.email_available ? "" : "disabled"} aria-label="Email alerts"></div>
+    </div>
+    <h4 class="an-h" style="margin-top:14px">Tell me when…</h4>
+    ${tog("on_open", "the bot opens a trade")}${tog("on_close", "a bot trade closes")}${tog("on_offline", "the MT5 bridge goes offline or comes back")}${tog("on_limit", "a safety limit stops trading")}
+    <div style="margin-top:12px"><button class="btn btn-ghost" id="al-test" type="button">Send a test alert</button></div>`;
+  box.querySelectorAll("[data-al]").forEach((c) => c.addEventListener("change", async () => {
+    try { await api.alertsSave({ [c.dataset.al]: c.checked }); showToast("Saved", "success"); }
+    catch (e) { c.checked = !c.checked; showToast(e.message, "error"); }
+  }));
+  xEl("al-test")?.addEventListener("click", async () => {
+    try { await api.alertsTest(); showToast("Test alert sent", "success"); } catch (e) { showToast(e.message, "error"); }
+  });
+  xEl("al-unlink")?.addEventListener("click", async () => { try { await api.alertsUnlink(); } catch (e) { showToast(e.message, "error"); } loadAlerts(); });
+  xEl("al-link")?.addEventListener("click", async () => {
+    const lb = xEl("al-linkbox");
+    try {
+      const r = await api.alertsLink();
+      lb.hidden = false;
+      lb.innerHTML = `<div class="al-steps">
+        ${r.link ? `<p>1. <a class="btn btn-primary" href="${xEsc(r.link)}" target="_blank" rel="noopener">Open Telegram</a> and press <b>Start</b>.</p>` : `<p>1. Open <b>@${xEsc(r.bot || "your bot")}</b> in Telegram and send: <code>/start ${xEsc(r.code)}</code></p>`}
+        <p>2. Come back here and press <button class="btn btn-ghost" id="al-check" type="button">I pressed Start</button></p></div>`;
+      xEl("al-check").addEventListener("click", async () => {
+        try { const c = await api.alertsCheck(); if (c.linked) { showToast("Telegram connected", "success"); loadAlerts(); } else showToast("Not seen yet — press Start in Telegram first, then try again.", "error"); }
+        catch (e) { showToast(e.message, "error"); }
+      });
+    } catch (e) { showToast(e.message, "error"); }
+  });
+}
+
+/* ------------------------- phone bottom navigation -------------------------- */
+document.addEventListener("DOMContentLoaded", () => {
+  const side = document.querySelector(".sidebar"); if (!side) return;
+  const links = [...side.querySelectorAll("a.nav-link")];
+  const main = [["overview", "◧", "Home"], ["livebot", "◉", "Bot"], ["portfolio", "▤", "Trades"], ["reports", "▦", "Reports"]];
+  const nav = document.createElement("nav"); nav.id = "bnav"; nav.setAttribute("aria-label", "Main");
+  nav.innerHTML = main.map(([v, ic, t]) => `<button type="button" data-bv="${v}"><span>${ic}</span>${t}</button>`).join("") + `<button type="button" id="bnav-more"><span>☰</span>More</button>`;
+  const sheet = document.createElement("div"); sheet.id = "bsheet"; sheet.hidden = true;
+  const rest = links.filter((a) => !main.some(([v]) => v === a.dataset.view));
+  sheet.innerHTML = `<div class="bsheet-card"><div class="bsheet-grid">${rest.map((a, i) => `<button type="button" data-bi="${i}">${a.innerHTML}</button>`).join("")}</div></div>`;
+  document.body.append(nav, sheet);
+  const sync = () => {
+    const cur = typeof currentView !== "undefined" ? currentView : "";
+    nav.querySelectorAll("[data-bv]").forEach((b) => b.classList.toggle("on", b.dataset.bv === cur));
+    xEl("bnav-more").classList.toggle("on", !main.some(([v]) => v === cur));
+  };
+  nav.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "bnav-more") { sheet.hidden = !sheet.hidden; return; }
+    sheet.hidden = true; links.find((a) => a.dataset.view === b.dataset.bv)?.click(); setTimeout(sync, 60);
+  });
+  sheet.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-bi]");
+    if (b) { rest[Number(b.dataset.bi)].click(); setTimeout(sync, 60); }
+    sheet.hidden = true;
+  });
+  window.addEventListener("hashchange", () => setTimeout(sync, 60));
+  setInterval(sync, 1500); sync();
+});
+
+
+/* ------------------------- bot vs manual (journal) -------------------------- */
+async function loadSources() {
+  const box = xEl("src-card"); if (!box) return;
+  try {
+    const r = await api.journalSources(30);
+    const col = (title, g) => `<div class="src-col"><h4>${title}</h4>${g.trades ? `
+      <div class="src-big ${g.net >= 0 ? "up" : "down"}">${xMoney(g.net)}</div>
+      <small class="muted">${g.trades} trades · ${g.win_rate}% won · avg ${xMoney(g.avg)}</small>` : `<small class="muted">No closed trades in the last ${r.days} days.</small>`}</div>`;
+    const rows = (r.manual_recent || []).map((m) => `<tr><td><strong>${xEsc(m.symbol)}</strong> <span class="opp-dir ${xEsc(m.type)}">${xEsc(m.type)}</span></td><td class="${m.profit >= 0 ? "up" : "down"}">${xMoney(m.profit)}</td><td>${m.bot_skipped ? `<small>Bot skipped a similar setup:<br><span class="muted">${xEsc(m.bot_skipped)}</span></small>` : '<small class="muted">—</small>'}</td></tr>`).join("");
+    box.innerHTML = `
+      <div class="src-grid">${col("🤖 Bot trades", r.bot)}${col("🧑 Your own trades", r.manual)}</div>
+      ${rows ? `<div class="table-scroll" style="margin-top:12px"><table><thead><tr><th>Your recent trades</th><th>P/L</th><th>Did the bot see it?</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+      <p class="muted abt-note">Last ${r.days} days, from your MT5 history. The "skipped" match is approximate (same pair and direction in the day before). A handful of trades says little either way — look for a pattern over weeks.</p>`;
+  } catch (e) { box.innerHTML = `<div class="empty-state">Could not load: ${xEsc(e.message)}</div>`; }
+}
+
+/* ------------------- jargon helper: ⓘ next to technical terms ---------------- */
+const JARGON = [
+  [/200 EMA/i, "200 EMA"], [/\bEMA\b/, "EMA (moving average)"], [/\bATR\b/, "ATR"], [/\bADX\b/, "ADX"], [/\bRSI\b/, "RSI"],
+  [/drawdown|max dip/i, "Drawdown"], [/win rate|win %/i, "Win rate"], [/profit factor/i, "Profit factor"], [/expectancy/i, "Expectancy"],
+  [/avg r\b|total r\b|\bR:R\b|reward|\(R\)|net r\b/i, "Risk : Reward / R"], [/break-?even/i, "Break-even"], [/trailing/i, "Trailing stop"],
+  [/spread/i, "Spread"], [/leverage/i, "Leverage"], [/margin/i, "Margin"], [/stop[- ]loss|\bSL\b/i, "Stop-loss (SL)"],
+  [/take[- ]profit|\bTP\b/i, "Take-profit (TP)"], [/\bfib/i, "Fibonacci retracement"], [/regime/i, "Market regime"],
+  [/support|resistance|\bS\/R\b/i, "Support"], [/confidence/i, "Confidence"], [/4-hour|\bH4\b|\bM15\b|\bM5\b|\bH1\b/, "Timeframes (M5, M15, H1, H4)"],
+  [/backtest/i, "Backtest"], [/pullback/i, "Pullback"], [/breakout/i, "Breakout"], [/\bpips?\b/i, "Pip"], [/\blots?\b/i, "Lot"],
+  [/slippage/i, "Slippage"], [/equity/i, "Equity curve"],
+];
+const JG_SEL = "th, .stat-label, .bc-row > span, legend, .lb-chip, .section-title h2, .abt-verdict b";
+function jgScan() {
+  document.querySelectorAll(JG_SEL).forEach((el) => {
+    if (el.dataset.jg || el.closest("[hidden]") || el.querySelector(".jg")) return;
+    const txt = (el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.textContent : el.textContent || "").trim();
+    if (!txt || txt.length > 90) { return; }
+    el.dataset.jg = "1";
+    const hit = JARGON.find(([re]) => re.test(txt)); if (!hit) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "jg"; b.dataset.term = hit[1]; b.setAttribute("aria-label", `What is ${hit[1]}?`); b.textContent = "ⓘ";
+    el.appendChild(b);
+  });
+}
+function jgOpen(btn) {
+  document.getElementById("jg-pop")?.remove();
+  const term = btn.dataset.term, row = LEARN.find(([t]) => t === term); if (!row) return;
+  const pop = document.createElement("div"); pop.id = "jg-pop";
+  pop.innerHTML = `<b>${xEsc(row[0])}</b><p>${xEsc(row[1])}</p><button type="button" class="btn btn-ghost" data-more>More in Learn</button>`;
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 24);
+  pop.style.width = w + "px";
+  pop.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left - w / 2)) + "px";
+  const below = r.bottom + 8, h = pop.offsetHeight;
+  pop.style.top = (below + h > window.innerHeight - 12 ? Math.max(12, r.top - h - 8) : below) + "px";
+  pop.querySelector("[data-more]").addEventListener("click", () => {
+    pop.remove(); document.querySelector('.nav-link[data-view="learn"]')?.click();
+    setTimeout(() => { const q = xEl("learn-q"); if (q) { q.value = term.split(" (")[0]; renderLearn(); } }, 80);
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".jg");
+  if (b) { e.preventDefault(); e.stopPropagation(); jgOpen(b); return; }
+  if (!e.target.closest("#jg-pop")) document.getElementById("jg-pop")?.remove();
+}, true);
+document.addEventListener("DOMContentLoaded", () => { setInterval(jgScan, 1500); setTimeout(jgScan, 600); });

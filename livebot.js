@@ -19,6 +19,7 @@ const LB_STATES = {
   signal:   { label: "Strong signal",  note: "" },
   trading:  { label: "Trade placed",   note: "" },
   weekend:  { label: "Weekend pause",  note: "" },
+  offline:  { label: "Bridge offline", note: "" },
   idle:     { label: "Running",        note: "" },
   stopped:  { label: "Stopped",        note: "" },
 };
@@ -58,7 +59,7 @@ function lbRender() {
   // ----- status badge -----
   const key = s.running ? (c.state && LB_STATES[c.state] ? c.state : "running") : "stopped";
   const badge = lbEl("lb-badge");
-  badge.dataset.s = key === "stopped" ? "stopped" : (key === "weekend" ? "paused" : (key === "trading" || key === "signal" ? "active" : "running"));
+  badge.dataset.s = key === "stopped" ? "stopped" : (key === "weekend" || key === "offline" ? "paused" : (key === "trading" || key === "signal" ? "active" : "running"));
   lbEl("lb-badge-text").textContent = LB_STATES[key].label;
   lbEl("lb-note").textContent = c.note || (s.running ? "Bot is running" : "Bot is stopped");
   lbEl("lb-start").disabled = !!s.running;
@@ -77,7 +78,7 @@ function lbRender() {
   const body = lbEl("lb-trades");
   const trades = s.open_trades || [];
   if (!trades.length) {
-    body.innerHTML = `<tr><td colspan="9" class="empty-state">${s.running ? "No open bot trades. The bot is waiting for a strong signal." : "No open bot trades."}</td></tr>`;
+    body.innerHTML = `<div class="empty-state card">${s.running ? "No open bot trades. The bot is waiting for a strong signal." : "No open bot trades."}</div>`;
   } else {
     body.innerHTML = trades.map((t) => {
       const maxMin = (t.max_hours || 8) * 60;
@@ -92,17 +93,30 @@ function lbRender() {
         t.trailing ? `<span class="lb-chip ok" title="Stop follows price">↗ trailing</span>` : "",
       ].join("");
       const rn = t.r_now == null ? "" : `<small class="${lbCls(t.r_now)}">${t.r_now >= 0 ? "+" : ""}${Number(t.r_now).toFixed(2)}R</small>`;
-      return `<tr>
-        <td><strong>${lbEsc(t.symbol)}</strong>${strat ? `<small class="lb-strat" title="${lbEsc((t.reasons || []).join(" • "))}">${strat}</small>` : ""}</td>
-        <td><span class="opp-dir ${lbEsc(t.type)}">${lbEsc(t.type)}</span></td>
-        <td>${lbEsc(t.volume)}</td>
-        <td>${t.open_price ?? "—"}</td>
-        <td>${t.current_price ?? "—"}</td>
-        <td class="${lbCls(t.profit)}"><strong>${lbSigned(t.profit)}</strong>${rn}</td>
-        <td class="muted lb-sltp">${t.sl ?? "—"} / ${t.tp ?? "—"}<div class="lb-chips">${chips}</div></td>
-        <td><div class="lb-age"><span>${age}</span><div class="lb-bar sm" title="Auto-closes after ${t.max_hours}h"><i style="width:${pct}%"></i></div></div></td>
-        <td class="lb-acts">${t.id ? `<button class="btn btn-ghost" data-lb-adj="${t.id}">SL/TP</button>` : ""}${t.ticket ? `<button class="btn btn-ghost" data-lb-close="${t.ticket}">Close</button>` : ""}</td>
-      </tr>`;
+      // ruler: stop on the left, target on the right, entry tick, live price marker
+      let ruler = "";
+      const sl = Number(t.sl), tp = Number(t.tp), en = Number(t.open_price), px = Number(t.current_price);
+      if (t.sl && t.tp && t.open_price && Math.abs(tp - sl) > 0) {
+        const buy = t.type === "BUY";
+        const pos = (p) => Math.max(0, Math.min(100, (buy ? (p - sl) / (tp - sl) : (sl - p) / (sl - tp)) * 100));
+        const e = pos(en), m = t.current_price != null ? pos(px) : null;
+        ruler = `<div class="lb-ruler" title="Stop loss on the left, take profit on the right">
+          <div class="lb-ruler-track"><i class="lo" style="width:${e}%"></i><i class="hi" style="left:${e}%;width:${100 - e}%"></i><u class="en" style="left:${e}%"></u>${m == null ? "" : `<b class="px" style="left:${m}%"></b>`}</div>
+          <div class="lb-ruler-lbl"><span class="down">SL ${t.sl}</span><span class="up">TP ${t.tp}</span></div></div>`;
+      }
+      return `<article class="card lb-tcard">
+        <header>
+          <div><strong>${lbEsc(t.symbol)}</strong> <span class="opp-dir ${lbEsc(t.type)}">${lbEsc(t.type)}</span>
+            <small class="muted"> ${lbEsc(t.volume)} lots · ${age}</small>${strat ? `<small class="lb-strat" title="${lbEsc((t.reasons || []).join(" • "))}">${strat}</small>` : ""}</div>
+          <div class="lb-tpl ${lbCls(t.profit)}"><strong>${lbSigned(t.profit)}</strong>${rn}</div>
+        </header>
+        ${ruler}
+        <div class="lb-chips">${chips}</div>
+        <footer>
+          <div class="lb-age" title="Auto-closes after ${t.max_hours}h"><div class="lb-bar sm"><i style="width:${pct}%"></i></div></div>
+          <div class="lb-acts">${t.id ? `<button class="btn btn-ghost" data-lb-adj="${t.id}">SL/TP</button>` : ""}${t.ticket ? `<button class="btn btn-ghost" data-lb-close="${t.ticket}">Close</button>` : ""}</div>
+        </footer>
+      </article>`;
     }).join("");
     body.querySelectorAll("[data-lb-close]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
@@ -229,6 +243,7 @@ function lbAdjust(id) {
 const BC = { loaded: false, fields: [], cfg: {}, defaults: {} };
 const BC_GROUPS = [
   ["Entries", ["min_confidence", "ema200_filter", "h4_filter", "sessions_only", "avoid_news", "trade_ranges"]],
+  ["Pairs the bot may trade", ["trade_xauusd", "trade_eurusd", "trade_gbpusd", "trade_usdjpy", "trade_nas100", "trade_btcusd"]],
   ["Risk & reward", ["rr_target", "min_rr", "sl_atr_mult"]],
   ["Trade management", ["breakeven", "breakeven_at_r", "trailing", "trail_start_r", "trail_atr_mult", "max_hours", "stale_hours"]],
   ["Safety net", ["daily_loss_pct", "max_trades_day", "max_open", "loss_streak_pause", "pause_minutes", "symbol_cooldown_h", "recovery_risk"]],
