@@ -791,3 +791,8 @@ td small.up, td small.down { display: block; font-size: 11px; font-weight: 600; 
 .jg { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 0 0 0 5px; line-height: 1; vertical-align: baseline; } .jg:hover { color: var(--blue, #60A5FA); }
 #jg-pop { position: fixed; z-index: 200; background: #1B1F27; border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 34px rgba(0,0,0,.55); }
 #jg-pop p { margin: 6px 0 10px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* connection status pills */
+.pill { display:inline-block; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600; border:1px solid var(--border); color:var(--text-muted, #8b93a7); }
+.pill-green { color:#16a34a; border-color:#16a34a55; background:#16a34a14; }
+.pill-amber { color:#d97706; border-color:#d9770655; background:#d9770614; }

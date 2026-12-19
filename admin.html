@@ -78,6 +78,10 @@
       </section>
 
       <section class="card">
+        <h2 style="margin-top:0">Customer connections</h2>
+        <div style="overflow-x:auto"><table class="table" style="width:100%"><thead><tr><th>User</th><th>MT5</th><th>Account</th><th>Bot</th><th></th></tr></thead><tbody id="conn-rows"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody></table></div>
+      </section>
+      <section class="card">
         <h2 style="margin-top:0">System Status</h2>
         <div class="opp-row"><span class="muted">MT5 Connection</span><strong id="mt5-conn-status">—</strong></div>
         <div class="opp-row"><span class="muted">Data Mode</span><strong id="mt5-mode">—</strong></div>
@@ -138,7 +142,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  await Promise.all([loadStatus(), loadUsers(), loadLogs(), loadPendingSignups()]);
+  await Promise.all([loadStatus(), loadUsers(), loadLogs(), loadPendingSignups(), loadConnections()]);
 
   document.getElementById("create-user-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -222,6 +226,22 @@ async function loadPendingSignups() {
     body.querySelectorAll("[data-refund]").forEach((b) => b.addEventListener("click", () => refundSignup(b.dataset.refund, b)));
     body.querySelectorAll("[data-reject]").forEach((b) => b.addEventListener("click", () => reviewSignup(b.dataset.reject, "reject")));
   } catch (_) { body.innerHTML = `<tr><td colspan="6" class="empty-state">Failed to load signups.</td></tr>`; }
+}
+
+async function loadConnections() {
+  const tb = document.getElementById("conn-rows"); if (!tb) return;
+  const e = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  try {
+    const r = await api.bridgeOverview();
+    tb.innerHTML = r.users.map((u) => `<tr><td>${e(u.username)}${u.active ? "" : " <span class=muted>(disabled)</span>"}</td>
+      <td>${u.online ? "🟢 online" : u.paired ? "🟠 offline" : "⚪ not linked"}</td>
+      <td>${u.online ? e(`${u.account_type || ""} ${u.login || ""}`) : "—"}</td>
+      <td>${u.bot_running ? "running" : "stopped"}</td>
+      <td><button type="button" class="btn btn-ghost" data-pair="${u.id}">Pairing code</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">No users</td></tr>`;
+    tb.querySelectorAll("[data-pair]").forEach((b) => b.onclick = async () => {
+      try { const p = await api.bridgePair(Number(b.dataset.pair)); alert(`Pairing code for this customer: ${p.code}\n(valid 10 minutes, works once)`); } catch (err) { alert(err.message); }
+    });
+  } catch (err) { tb.innerHTML = `<tr><td colspan="5" class="muted">${e(err.message)}</td></tr>`; }
 }
 
 let pairTimer = null;

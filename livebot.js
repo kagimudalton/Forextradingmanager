@@ -52,7 +52,7 @@ function lbRender() {
   const banner = lbEl("lb-banner");
   let msg = null, kind = "warn";
   if (s.mode === "mock") { msg = "Demo data mode — no real broker is connected, so these numbers are simulated."; kind = "info"; }
-  else if (!s.data_live) { msg = "MT5 bridge is offline — live prices and P/L are paused. Trades stay protected by their stop-loss and take-profit."; }
+  else if (!s.data_live) { msg = "Your MT5 bridge is offline (or not linked yet — see Connect MT5 in the menu). Live prices and P/L are paused. Trades stay protected by their stop-loss and take-profit."; }
   banner.hidden = !msg;
   if (msg) { banner.dataset.k = kind; banner.textContent = msg; }
 

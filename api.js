@@ -94,7 +94,10 @@ const api = {
   enableUser: (id) => apiRequest(`/users/${id}/enable`, { method: "POST" }),
   logs: (limit = 100) => apiRequest(`/logs?limit=${limit}`),
   mt5Status: () => apiRequest("/mt5-status"),
-  bridgePair: () => apiRequest("/bridge/pair", { method: "POST" }),
+  bridgePair: (userId) => apiRequest("/bridge/pair", { method: "POST", body: userId ? { user_id: userId } : {} }),
+  bridgeStatus: () => apiRequest("/bridge/status"),
+  bridgeDisconnect: () => apiRequest("/bridge/disconnect", { method: "POST" }),
+  bridgeOverview: () => apiRequest("/bridge/overview"),
 
   // Signup / payment (public — no auth needed)
   getPlans: () => apiRequest("/signup/plans"),

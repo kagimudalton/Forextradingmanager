@@ -377,3 +377,53 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest("#jg-pop")) document.getElementById("jg-pop")?.remove();
 }, true);
 document.addEventListener("DOMContentLoaded", () => { setInterval(jgScan, 1500); setTimeout(jgScan, 600); });
+
+
+/* ------------------------------ Connect MT5 (per-user bridge) ------------------------------ */
+let cnTimer = null, cnPoll = null;
+async function loadConnect() {
+  const box = xEl("cn-card"); if (!box) return;
+  let st;
+  try { st = await api.bridgeStatus(); }
+  catch (e) { box.innerHTML = `<div class="muted">Could not load: ${xEsc(e.message)}</div>`; return; }
+  const dot = xEl("nav-conn"); if (dot) dot.hidden = !st.online;
+  const badge = st.online ? `<span class="pill pill-green">Connected</span>` : st.paired ? `<span class="pill pill-amber">Linked · offline</span>` : `<span class="pill">Not linked</span>`;
+  const real = st.account_type && st.account_type !== "demo";
+  const info = st.online ? `
+    <div class="opp-row"><span class="muted">Broker server</span><strong>${xEsc(st.server || "—")}</strong></div>
+    <div class="opp-row"><span class="muted">MT5 login</span><strong>${xEsc(st.login ?? "—")}</strong></div>
+    <div class="opp-row"><span class="muted">Account type</span><strong>${xEsc(st.account_type || "—")}${real ? " ⚠" : ""}</strong></div>` : "";
+  const off = st.paired && !st.online ? `<p class="muted" style="line-height:1.55">Your bridge isn't responding${st.last_seen_s != null ? ` (last seen ${Math.round(st.last_seen_s / 60)} min ago)` : ""}. Check that the computer is on and awake, MT5 is open and logged in, and the QUANTIS Bridge is running.</p>` : "";
+  const dis = !st.enabled ? `<p class="muted">MT5 connections are not switched on at the server yet.</p>` : "";
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Your MT5 connection</h2>${badge}</div>
+    ${dis}${info}${off}
+    <p class="muted" style="line-height:1.55">Each person links their <b>own</b> MT5 account. The bot only ever sees and trades the account linked here, never anyone else's. Start with a <b>demo</b> account.</p>
+    <ol class="muted" style="line-height:1.8;padding-left:20px">
+      <li>On a Windows computer, open MetaTrader 5 and log in to your account.</li>
+      <li>Press <b>Get pairing code</b> below.</li>
+      <li>Run <b>Install QUANTIS Bridge.bat</b> on that computer and type the code.</li>
+    </ol>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="btn btn-primary" id="cn-pair" ${st.enabled ? "" : "disabled"}>Get pairing code</button>
+      ${st.paired ? `<button type="button" class="btn btn-ghost" id="cn-off">Disconnect</button>` : ""}
+    </div>
+    <div id="cn-box" hidden style="margin-top:14px;text-align:center;padding:14px;border:1px dashed var(--border-strong);border-radius:10px">
+      <div id="cn-code" style="font:700 30px/1.1 var(--font-mono);letter-spacing:4px;user-select:all"></div>
+      <div class="muted" style="font-size:12.5px;margin-top:8px">Expires in <b id="cn-left">10:00</b> · works once</div>
+    </div>`;
+  xEl("cn-pair").onclick = async (ev) => {
+    ev.target.disabled = true;
+    try {
+      const r = await api.bridgePair();
+      xEl("cn-code").textContent = r.code; xEl("cn-box").hidden = false;
+      let left = r.expires_in; clearInterval(cnTimer);
+      const draw = () => { if (left <= 0) { clearInterval(cnTimer); xEl("cn-box").hidden = true; return; } xEl("cn-left").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; left -= 1; };
+      draw(); cnTimer = setInterval(draw, 1000);
+      clearInterval(cnPoll); let n = 0;                                   // watch for the bridge to come online
+      cnPoll = setInterval(async () => { if (++n > 60 || currentView !== "connect") return clearInterval(cnPoll); try { const s = await api.bridgeStatus(); if (s.online) { clearInterval(cnPoll); clearInterval(cnTimer); loadConnect(); } } catch (_) {} }, 5000);
+    } catch (e) { alert(e.message); } finally { ev.target.disabled = false; }
+  };
+  const off2 = xEl("cn-off");
+  if (off2) off2.onclick = async () => { if (!confirm("Disconnect your MT5? The bridge will stop working until you link it again.")) return; try { await api.bridgeDisconnect(); } catch (e) { alert(e.message); } loadConnect(); };
+}
