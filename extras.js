@@ -277,7 +277,7 @@ async function loadAlerts() {
         ${r.link ? `<p>1. <a class="btn btn-primary" href="${xEsc(r.link)}" target="_blank" rel="noopener">Open Telegram</a> and press <b>Start</b>.</p>` : `<p>1. Open <b>@${xEsc(r.bot || "your bot")}</b> in Telegram and send: <code>/start ${xEsc(r.code)}</code></p>`}
         <p>2. Come back here and press <button class="btn btn-ghost" id="al-check" type="button">I pressed Start</button></p></div>`;
       xEl("al-check").addEventListener("click", async () => {
-        try { const c = await api.alertsCheck(); if (c.linked) { showToast("Telegram connected", "success"); loadAlerts(); } else showToast("Not seen yet — press Start in Telegram first, then try again.", "error"); }
+        try { const c = await api.alertsCheck(); if (c.linked) { showToast("Telegram connected", "success"); loadAlerts(); } else showToast(c.hint || "Not seen yet — press Start in Telegram first, then try again.", "error"); }
         catch (e) { showToast(e.message, "error"); }
       });
     } catch (e) { showToast(e.message, "error"); }
