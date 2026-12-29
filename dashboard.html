@@ -19,6 +19,7 @@
     <ul class="nav-group">
       <li class="nav-label">Workspace</li>
       <li><a class="nav-link" data-view="overview" href="#overview"><span class="ic">◧</span> Dashboard</a></li>
+      <li><a class="nav-link" data-view="amie" href="#amie"><span class="ic">🧠</span> AMIE <small class="muted">paper</small></a></li>
       <li><a class="nav-link" data-view="connect" href="#connect"><span class="ic">🔌</span> Connect MT5 <i class="nav-live" id="nav-conn" hidden></i></a></li>
       <li><a class="nav-link" data-view="livebot" href="#livebot"><span class="ic">◉</span> Live Bot <i class="nav-live" id="nav-live" hidden></i></a></li>
       <li><a class="nav-link" data-view="scanner" href="#scanner"><span class="ic">◎</span> Market Scanner</a></li>
@@ -255,6 +256,13 @@
           </section>
 
 
+          <div class="section-title"><h2>Why isn't it trading?</h2></div>
+          <section class="card" id="dg-card">
+            <p class="muted" style="margin-top:0">A read-only check: is your MT5 linked to this account, is the data usable, and which rule holds back each pair. It places no orders.</p>
+            <button type="button" class="btn btn-primary" id="dg-run">Check now</button>
+            <div id="dg-out" style="margin-top:14px"></div>
+          </section>
+
           <div class="section-title"><h2>Skipped setups — would they have won?</h2></div>
           <section class="card" id="sh-card"><div class="empty-state">Loading…</div></section>
 
@@ -436,6 +444,23 @@
       </section>
     </div>
 
+    <!-- ======================= VIEW: AMIE (paper trading and research only) ======================= -->
+    <div class="view" id="view-amie" hidden>
+      <div class="am-banner">PAPER TRADING · SIMULATION ONLY — AMIE never places a real order. Results are not a promise of future performance.</div>
+      <div class="am-tabs" id="am-tabs">
+        <button type="button" data-am="decisions" class="active">Decisions</button>
+        <button type="button" data-am="paper">Paper account</button>
+        <button type="button" data-am="funds">Fundamentals</button>
+        <button type="button" data-am="validate">Validation</button>
+        <button type="button" data-am="audit">Controls &amp; audit</button>
+      </div>
+      <section class="card am-pane" id="am-decisions"><div class="muted">Loading…</div></section>
+      <section class="card am-pane" id="am-paper" hidden></section>
+      <section class="card am-pane" id="am-funds" hidden></section>
+      <section class="card am-pane" id="am-validate" hidden></section>
+      <section class="card am-pane" id="am-audit" hidden></section>
+    </div>
+
     <!-- ======================= VIEW: CONNECT MT5 ======================= -->
     <div class="view" id="view-connect" hidden>
       <section class="card" id="cn-card"><div class="muted">Loading…</div></section>
@@ -513,6 +538,7 @@
 <script src="dashboard.js"></script>
 <script src="livebot.js"></script>
 <script src="extras.js"></script>
+<script src="amie.js"></script>
   <script src="livechart.js"></script>
 </body>
 </html>

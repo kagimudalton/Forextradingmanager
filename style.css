@@ -796,3 +796,14 @@ td small.up, td small.down { display: block; font-size: 11px; font-weight: 600; 
 .pill { display:inline-block; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600; border:1px solid var(--border); color:var(--text-muted, #8b93a7); }
 .pill-green { color:#16a34a; border-color:#16a34a55; background:#16a34a14; }
 .pill-amber { color:#d97706; border-color:#d9770655; background:#d9770614; }
+
+/* AMIE */
+.am-banner { padding:10px 14px; border:1px solid #d9770666; background:#d9770614; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:12px; }
+.am-tabs { display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; padding-bottom:4px; }
+.am-tabs button { flex:0 0 auto; padding:8px 14px; border-radius:99px; border:1px solid var(--border); background:transparent; color:inherit; font:inherit; font-size:13.5px; cursor:pointer; }
+.am-tabs button.active { background:var(--accent, #06b6d4); color:#001018; border-color:transparent; font-weight:700; }
+.am-mode { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11.5px; font-weight:700; border:1px solid var(--border); }
+.am-mode.scalp { color:#a855f7; border-color:#a855f755; } .am-mode.day { color:#06b6d4; border-color:#06b6d455; }
+.am-mode.swing { color:#16a34a; border-color:#16a34a55; } .am-mode.no_trade { color:#8b93a7; }
+.am-dec { padding:10px 0; border-top:1px solid var(--border); line-height:1.5; font-size:13.5px; }
+.am-dec:first-child { border-top:0; }

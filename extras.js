@@ -128,7 +128,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const sel = xEl("abt-symbol").value;
     const syms = sel === "ALL" ? ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "NAS100", "BTCUSD"] : [sel];
     const days = Number(xEl("abt-days").value), balance = Number(xEl("abt-bal").value) || 1000, risk = Number(xEl("abt-risk").value) || 1;
-    const tot = {}, order = [], failed = [];
+    const tot = {}, order = [], failed = []; let cf = { ema200: 0, h4: 0 };
     btn.disabled = true; xEl("abt-run").disabled = true;
     for (let i = 0; i < syms.length; i++) {
       xEl("abt-result").innerHTML = `<section class="card"><div class="empty-state">Comparing rules on ${xEsc(syms[i])} (${i + 1} of ${syms.length})… this takes a little while.</div></section>`;
@@ -137,18 +137,23 @@ document.addEventListener("DOMContentLoaded", () => {
         r.variants.forEach((v) => {
           if (!tot[v.name]) { tot[v.name] = { trades: 0, wins: 0, total_r: 0, dd: 0 }; order.push(v.name); }
           const t = tot[v.name]; t.trades += v.trades; t.wins += v.wins; t.total_r += v.total_r; t.dd = Math.max(t.dd, v.max_drawdown_money);
+          if (v.name === "Both filters off" && v.conflicts) { cf.ema200 += v.conflicts.ema200 || 0; cf.h4 += v.conflicts.h4 || 0; }
         });
       } catch (e) { failed.push(`${syms[i]}: ${e.message}`); }
     }
     btn.disabled = false; xEl("abt-run").disabled = false;
     if (!order.length) { xEl("abt-result").innerHTML = `<section class="card"><div class="empty-state">${xEsc(failed[0] || "No results")}</div></section>`; return; }
-    const best = Math.max(...order.map((n) => tot[n].total_r));
+    const rs = order.map((n) => tot[n].total_r), top = Math.max(...rs);
+    const same = rs.every((x) => Math.abs(x - rs[0]) < 0.05 && tot[order[rs.indexOf(x)]].trades === tot[order[0]].trades);
+    const best = same ? null : top;                       // no "best" label when nothing differs
+    const tie = rs.filter((x) => Math.abs(x - top) < 0.05).length > 1;
     xEl("abt-result").innerHTML = `
       <div class="section-title"><h2>Rule comparison — ${days} days, ${syms.length} symbol${syms.length > 1 ? "s" : ""}</h2></div>
       <section class="card"><div class="table-scroll"><table><thead><tr><th>Rules</th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Total R</th><th>Max dip</th></tr></thead><tbody>
       ${order.map((n) => { const t = tot[n], avg = t.trades ? t.total_r / t.trades : 0;
-        return `<tr><td><strong>${xEsc(n)}</strong>${t.total_r === best ? ' <small class="up">best</small>' : ""}</td><td>${t.trades}</td><td>${t.trades ? (t.wins / t.trades * 100).toFixed(0) : 0}%</td><td class="${avg >= 0 ? "up" : "down"}">${avg.toFixed(2)}</td><td class="${t.total_r >= 0 ? "up" : "down"}">${t.total_r.toFixed(1)}</td><td>${xMoney(t.dd)}</td></tr>`; }).join("")}
+        return `<tr><td><strong>${xEsc(n)}</strong>${best !== null && !tie && t.total_r === best ? ' <small class="up">best</small>' : ""}</td><td>${t.trades}</td><td>${t.trades ? (t.wins / t.trades * 100).toFixed(0) : 0}%</td><td class="${avg >= 0 ? "up" : "down"}">${avg.toFixed(2)}</td><td class="${t.total_r >= 0 ? "up" : "down"}">${t.total_r.toFixed(1)}</td><td>${xMoney(t.dd)}</td></tr>`; }).join("")}
       </tbody></table></div></section>
+      <p class="muted abt-note">${same ? "These rule sets gave identical results. " : ""}In this period, <b>${cf.ema200}</b> setup${cf.ema200 === 1 ? "" : "s"} that reached the confidence bar went against the H1 200 EMA and <b>${cf.h4}</b> against the H4 trend. ${cf.ema200 + cf.h4 === 0 ? "So those two filters had nothing to block here — the score already marks such setups down by 10–12 points, so few reach the bar. That is why switching them off changes nothing." : "Those are the only trades the filters could change."}</p>
       ${failed.length ? `<p class="muted" style="margin-top:12px">Skipped: ${failed.map(xEsc).join("; ")}</p>` : ""}
       <p class="muted abt-note">How to read it: pick the rules with a good Total R <em>and</em> a sensible number of trades. A variant that only wins by taking far more trades, or only on one symbol, is not a clear improvement. Same assumptions as the main test (no news filter, spread included). Past results never promise future ones.</p>`;
   });
@@ -427,3 +432,28 @@ async function loadConnect() {
   const off2 = xEl("cn-off");
   if (off2) off2.onclick = async () => { if (!confirm("Disconnect your MT5? The bridge will stop working until you link it again.")) return; try { await api.bridgeDisconnect(); } catch (e) { alert(e.message); } loadConnect(); };
 }
+
+
+/* ------------------------------ "Why isn't it trading?" ------------------------------ */
+document.addEventListener("click", async (ev) => {
+  if (ev.target.id !== "dg-run") return;
+  const btn = ev.target, out = xEl("dg-out"); btn.disabled = true; btn.textContent = "Checking…";
+  out.innerHTML = `<div class="muted">Reading prices and rules for every pair…</div>`;
+  try {
+    const r = await api.botDiagnose();
+    const rows = (r.pairs || []).map((p) => {
+      const why = p.error ? `error: ${xEsc(p.error)}` : (p.blocked_by && p.blocked_by.length ? xEsc(p.blocked_by.join("; ")) : "<b>nothing blocks it</b>");
+      const bad = p.data && Object.values(p.data).some((d) => !d.ok);
+      return `<tr><td><b>${xEsc(p.symbol)}</b>${p.enabled === false ? ' <span class="muted">(off)</span>' : ""}</td>
+        <td>${xEsc(p.direction || "—")} ${p.confidence != null ? p.confidence + "%" : ""}</td>
+        <td class="muted">${xEsc(p.regime || "")}${p.adx != null ? " · ADX " + p.adx : ""}</td>
+        <td>${bad ? "⚠ data issue · " : ""}${why}</td></tr>`;
+    }).join("");
+    const b = r.bridge || {};
+    out.innerHTML = `
+      <div style="padding:12px 14px;border:1px solid var(--border-strong);border-radius:10px;line-height:1.55"><b>${xEsc(r.verdict)}</b></div>
+      <p class="muted" style="margin:10px 0 6px;font-size:12.5px">Bot ${r.bot_running ? "is ON" : "is OFF"} · MT5 for your account ${b.your_bridge_online ? "online" : "offline"}${b.mode ? " · mode " + xEsc(b.mode) : ""}</p>
+      ${rows ? `<div style="overflow-x:auto"><table class="table" style="width:100%"><thead><tr><th>Pair</th><th>Signal</th><th>Market</th><th>What holds it back</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}`;
+  } catch (e) { out.innerHTML = `<div class="muted">Could not run the check: ${xEsc(e.message)}</div>`; }
+  finally { btn.disabled = false; btn.textContent = "Check now"; }
+});

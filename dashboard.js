@@ -6,6 +6,7 @@ let currentView = "overview";
 
 const VIEW_META = {
   overview:  { heading: "Welcome",        sub: "Live account snapshot & AI market intelligence" },
+  amie:      { heading: "AMIE",           sub: "Adaptive market intelligence — research and PAPER trading only" },
   connect:   { heading: "Connect MT5",    sub: "Link your own MT5 account so the bot trades only your account" },
   livebot:   { heading: "Live Bot",        sub: "Watch the auto-trading bot work, in real time" },
   scanner:   { heading: "Market Scanner", sub: "Live confidence scan across the broader instrument universe" },
@@ -77,6 +78,7 @@ async function loadViewData(view) {
     case "journal":   await loadJournal(); break;
     case "calendar":  await loadCalendar(); break;
     case "backtest":  /* runs on demand via form submit */ break;
+    case "amie":      if (typeof loadAmie === "function") await loadAmie(); break;
     case "connect":   if (typeof loadConnect === "function") await loadConnect(); break;
     case "learn":     if (typeof renderLearn === "function") renderLearn(); break;
   }
