@@ -11,7 +11,28 @@ function amShow(name) {
   ({ decisions: amDecisions, paper: amPaper, funds: amFunds, validate: amValidate, audit: amAudit }[name])();
 }
 document.addEventListener("click", (ev) => { const b = ev.target.closest("#am-tabs button"); if (b) amShow(b.dataset.am); });
-async function loadAmie() { amShow(amTab); }
+async function loadAmie() { amBanner(); amShow(amTab); }
+async function amBanner() {
+  const b = amEl("am-banner");
+  try {
+    const x = await api.amieExec();
+    const acct = x.online ? `Connected account: <b>${amEsc(x.account_type)}</b>` : "MT5 bridge offline";
+    if (x.mode === "off") b.innerHTML = `AMIE is in <b>research mode</b>: it decides and records, but sends no orders (the classic bot is in charge). ${acct}. <a href="#" id="am-exec-open">Let AMIE trade my demo account</a>`;
+    else b.innerHTML = `AMIE execution: <b>${x.mode.toUpperCase()}</b> · ${acct} · ${x.sending_allowed ? "orders allowed" : "orders blocked: " + amEsc(x.blocked_because || "")}. <a href="#" id="am-exec-open">Change</a>`;
+  } catch (e) { b.textContent = "AMIE: could not read execution mode (" + e.message + ")"; }
+}
+document.addEventListener("click", async (ev) => {
+  if (!ev.target.closest("#am-exec-open")) return;
+  ev.preventDefault();
+  let x; try { x = await api.amieExec(); } catch (e) { return alert(e.message); }
+  const ans = prompt(`AMIE execution mode (now: ${x.mode}).\n\noff  = research only, classic bot decides\ndemo = AMIE trades your DEMO account (blocked unless MT5 says demo)\nlive = real money; locked until AMIE closes ${x.live_unlock_at} demo trades (you have ${x.demo_trades_closed})\n\nType off, demo or live:`, x.mode === "off" ? "demo" : x.mode);
+  if (ans === null) return;
+  const mode = ans.trim().toLowerCase();
+  let confirm = "";
+  if (mode === "live") { confirm = prompt(`Real money. Bridge must also have ALLOW_LIVE=1. Type exactly:\n${x.live_confirm_text}`) || ""; }
+  try { await api.amieSetExec(mode, confirm); } catch (e) { alert(e.message); }
+  amBanner();
+});
 
 async function amDecisions() {
   const box = amEl("am-decisions");
@@ -27,7 +48,7 @@ async function amDecisions() {
     box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">What AMIE decided, and why</h2>
       <button type="button" class="btn btn-primary" id="am-eval">Evaluate now</button></div>
       <p class="muted">AMIE looks at each pair, names the market regime, and chooses scalping, day trading, swing — or <b>no trade</b>. It never switches because of a recent loss. Account is <b>${amEsc(st.paper_state.replace("_", " "))}</b>.</p>
-      ${rows || '<div class="muted">No decisions yet. Press “Evaluate now”, or start the paper account and it runs every 5 minutes.</div>'}`;
+      ${rows || '<div class="muted">No decisions yet. Press “Evaluate now”, or start the simulation account (or switch AMIE to demo) and it runs every 5 minutes.</div>'}`;
     amEl("am-eval").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "Evaluating…"; try { await api.amieEvaluate(); } catch (er) { alert(er.message); } amDecisions(); };
   } catch (e) { box.innerHTML = `<div class="muted">Could not load: ${amEsc(e.message)}</div>`; }
 }
@@ -41,11 +62,11 @@ async function amPaper() {
     const pend = (r.pending || []).map((o) => `<div class="am-dec">⏳ ${amEsc(o.direction)} ${amEsc(o.instrument)} (${amPill(o.mode)}) ${amEsc(o.note)} at ${o.entry} · SL ${o.sl} · TP ${o.tp} <button type="button" class="btn btn-ghost" data-am-reject="${o.id}">Reject</button></div>`).join("");
     const open = (r.open || []).map((p) => `<div class="am-dec">▶ ${amEsc(p.direction)} ${amEsc(p.instrument)} (${amPill(p.mode)}) from ${p.entry} · SL ${p.sl} · TP ${p.tp}${p.be ? " · break-even" : ""} <button type="button" class="btn btn-ghost" data-am-close="${p.id}">Close</button></div>`).join("");
     const closed = (r.recent_closed || []).map((p) => `<div class="am-dec">${p.r >= 0 ? "✅" : "❌"} ${amEsc(p.direction)} ${amEsc(p.instrument)} ${amPill(p.mode)} ${(+p.r).toFixed(2)}R · ${amEsc(p.reason)}</div>`).join("");
-    box.innerHTML = `<h2 style="margin-top:0">Paper account <span class="am-mode no_trade">${amEsc(a.state.replace("_", " "))}</span></h2>
+    box.innerHTML = `<h2 style="margin-top:0">Simulation account <span class="am-mode no_trade">${amEsc(a.state.replace("_", " "))}</span></h2>
       <p style="font-size:22px;margin:4px 0"><b>$${a.balance.toFixed(2)}</b> <span class="muted" style="font-size:13px">virtual · started at $${a.start_balance}</span></p>
       <p class="muted">Overall: ${amM(r.overall)}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-        ${a.state === "running" ? '<button type="button" class="btn btn-ghost" data-am-act="pause">Pause</button>' : '<button type="button" class="btn btn-primary" data-am-act="start">Start paper trading</button>'}
+        ${a.state === "running" ? '<button type="button" class="btn btn-ghost" data-am-act="pause">Pause</button>' : '<button type="button" class="btn btn-primary" data-am-act="start">Start simulation</button>'}
         <button type="button" class="btn btn-ghost" data-am-act="emergency-stop">Emergency stop</button>
         <button type="button" class="btn btn-ghost" data-am-act="reset">Reset account</button></div>
       <h3>Pending orders</h3>${pend || '<div class="muted">none</div>'}
@@ -57,7 +78,7 @@ async function amPaper() {
 document.addEventListener("click", async (ev) => {
   const t = ev.target, act = t.dataset && t.dataset.amAct, rej = t.dataset && t.dataset.amReject, cl = t.dataset && t.dataset.amClose;
   if (!act && !rej && !cl) return;
-  const why = (act === "emergency-stop" || act === "reset") ? prompt(act === "reset" ? "Reset the paper account? Optional reason:" : "Emergency stop: closes every paper position and locks the account. Reason (optional):") : (rej || cl ? prompt("Reason (optional):") : "");
+  const why = (act === "emergency-stop" || act === "reset") ? prompt(act === "reset" ? "Reset the simulation account? Optional reason:" : "Emergency stop: closes every simulated position and locks the account. Reason (optional):") : (rej || cl ? prompt("Reason (optional):") : "");
   if (why === null) return;
   try { await (act ? api.amieAct(act, why) : rej ? api.amieAct("reject", why, rej) : api.amieAct("close", why, cl)); } catch (e) { alert(e.message); }
   amPaper();

@@ -86,6 +86,8 @@ const api = {
   amieAct: (what, reason, id) => apiRequest(`/amie/paper/${what}${id ? "/" + id : ""}`, { method: "POST", body: { reason: reason || "" } }),
   amieConfig: (changes) => apiRequest("/amie/paper/config", { method: "POST", body: { changes } }),
   amieOverrides: () => apiRequest("/amie/overrides"),
+  amieExec: () => apiRequest("/amie/execution"),
+  amieSetExec: (mode, confirm) => apiRequest("/amie/execution", { method: "POST", body: { mode, confirm: confirm || "" } }),
   amieValidate: (symbol, days) => apiRequest("/amie/validate", { method: "POST", body: { symbol, days } }),
   botShadow: (days) => apiRequest(`/bot/shadow?days=${days || 14}`),
   backtestAdaptive: (p) => apiRequest("/backtest/adaptive", { method: "POST", body: p }),
